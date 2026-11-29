@@ -134,11 +134,12 @@ On a phone, or with your browser's phone view (F12, then the device toolbar):
    - Close and reopen the browser; the cart is still there.
 6. **Checkout**: see "Test Stage 2" below.
 7. **Account**: shows exactly the five sections. **Help**: shows call/WhatsApp buttons, delivery info, how-to-order steps and a payment safety warning.
-8. **Install**: on the live https site, in Chrome on Android, the home page shows an **Install our app** card. One tap opens Chrome's install box. On iPhone the card shows the Share → *Add to Home Screen* steps instead.
-   - The card also appears after an order is placed and on the Help page.
-   - The home-page card can be closed for 14 days.
-   - It disappears once the app is installed, and never shows inside the installed app.
-   - On Android browsers that don't offer one-tap install (for example, a link opened inside WhatsApp), only the Help page shows it, with the ⋮ menu steps.
+8. **Install**: on the live https site, every shop page has an **Install App** button in the green header. The home page, the Help page and the order-placed page also show a bigger **Install App** card.
+   - **Android Chrome:** one tap opens Chrome's own install box. Chrome only allows this after the customer has tapped the site and spent about 30 seconds on it. If **Install App** is tapped before then, a "Getting the app ready…" box opens and shows **Install now** as soon as Chrome allows it.
+   - **iPhone:** **Install App** opens a guide: tap Share, then *Add to Home Screen*. Apple allows no install button.
+   - **In-app browsers and Firefox** (Facebook, Instagram): the box explains that this browser can't install apps and offers **Open in Chrome** (on iPhone: open in Safari).
+   - "App installed" shows only after the browser confirms the install. After that the button disappears, and it never shows inside the installed app.
+   - The home-page card can be closed for 14 days. The header button stays.
 
 ## Test Stage 2 by hand
 

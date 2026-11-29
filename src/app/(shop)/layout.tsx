@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AppHeader, AppHeaderFallback } from "@/components/app-header";
 import { BottomNav, BottomNavFallback } from "@/components/bottom-nav";
 import { ServiceWorkerRegister } from "@/components/sw-register";
+import { InstallDialog } from "@/components/install-app";
 
 /** Customer app shell (installable PWA). The admin panel has its own layout. */
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <BottomNav />
       </Suspense>
       <ServiceWorkerRegister />
+      <InstallDialog />
     </>
   );
 }
