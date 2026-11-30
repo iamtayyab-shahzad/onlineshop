@@ -22,6 +22,9 @@ import {
   getServerInstallMode,
   inAppBrowser,
   isIos,
+  openedFromApp,
+  runInstallChecks,
+  type InstallCheck,
   isDialogOpen,
   isDismissed,
   startInstall,
@@ -220,6 +223,12 @@ function DialogBody({ mode, declined, waitedLong }: { mode: string; declined: bo
       return (
         <>
           <Header icon={<LoaderCircle className="size-7 animate-spin" aria-hidden />} title="Getting the app ready…" />
+          {openedFromApp() && (
+            <p className="mt-2 rounded-lg bg-notice p-3 text-center text-sm text-notice-foreground">
+              You opened this link from another app. Installing works best in Chrome itself: tap the three dots and
+              choose “Open in Chrome”.
+            </p>
+          )}
           {declined && (
             <p className="mt-2 rounded-lg bg-secondary p-3 text-center text-sm">
               Install was cancelled. Your phone will offer it again in a moment.
@@ -242,6 +251,7 @@ function DialogBody({ mode, declined, waitedLong }: { mode: string; declined: bo
               </p>
             </div>
           )}
+          {waitedLong && <InstallChecks />}
         </>
       );
     default:
@@ -382,5 +392,65 @@ function Key({ children }: { children: React.ReactNode }) {
     <span className="mx-1 inline-flex items-center gap-1 rounded-md border bg-secondary px-1.5 py-0.5 align-middle font-semibold">
       {children}
     </span>
+  );
+}
+
+/** "Check my phone": everything the page can see about why the browser hasn't offered the install. */
+function InstallChecks() {
+  const [checks, setChecks] = useState<InstallCheck[] | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function run() {
+    setChecks(await runInstallChecks());
+  }
+
+  async function copy() {
+    if (!checks) return;
+    const text = [...checks.map((c) => `${c.label}: ${c.value}`), navigator.userAgent].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  if (!checks) {
+    return (
+      <button
+        type="button"
+        onClick={run}
+        className="mt-3 h-11 w-full rounded-xl border-2 border-primary text-base font-semibold text-primary active:bg-secondary"
+      >
+        Check my phone
+      </button>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-lg border p-3 text-sm">
+      <ul className="flex flex-col gap-1">
+        {checks.map((c) => (
+          <li key={c.label} className="flex justify-between gap-3">
+            <span className="text-muted-foreground">{c.label}</span>
+            <span
+              className={
+                "text-right font-semibold " +
+                (c.ok === false ? "text-destructive" : c.ok === true ? "text-primary" : "")
+              }
+            >
+              {c.value}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={run} className="h-10 flex-1 rounded-lg bg-secondary font-semibold">
+          Check again
+        </button>
+        <button type="button" onClick={copy} className="h-10 flex-1 rounded-lg bg-secondary font-semibold">
+          {copied ? "Copied" : "Copy details"}
+        </button>
+      </div>
+    </div>
   );
 }

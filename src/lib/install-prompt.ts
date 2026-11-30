@@ -34,6 +34,9 @@ let confirmed = false;
 let installedAlready = false;
 let declined = false; // the customer closed the browser's install box without installing
 let dialogOpen = false;
+let offerSeen = false; // the browser offered the install at least once on this visit
+let relatedApps: "checking" | "installed" | "not-installed" | "unsupported" = "checking";
+const loadedAt = Date.now();
 let dismissedUntil = 0;
 const listeners = new Set<() => void>();
 
@@ -66,6 +69,7 @@ if (isBrowser) {
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault(); // keep it for our own button instead of the browser's mini bar
     deferred = e as InstallEvent;
+    offerSeen = true;
     declined = false;
     emit();
   });
@@ -77,16 +81,16 @@ if (isBrowser) {
   window.matchMedia?.("(display-mode: standalone)").addEventListener?.("change", emit);
   // Android Chrome can tell a page that its own app is installed (manifest "related_applications").
   const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<{ platform: string }[]> };
+  if (!nav.getInstalledRelatedApps) relatedApps = "unsupported";
   nav
     .getInstalledRelatedApps?.()
     .then((apps) => {
-      if (apps.some((a) => a.platform === "webapp")) {
-        installedAlready = true;
-        emit();
-      }
+      relatedApps = apps.some((a) => a.platform === "webapp") ? "installed" : "not-installed";
+      if (relatedApps === "installed") installedAlready = true;
+      emit();
     })
     .catch(() => {
-      // not supported: rely on the other checks
+      relatedApps = "unsupported";
     });
 }
 
@@ -166,4 +170,68 @@ export async function promptInstall(): Promise<boolean> {
   } finally {
     emit();
   }
+}
+
+/** Opened from inside another app (WhatsApp, Gmail, …)? Android tells the page through the referrer. */
+export function openedFromApp(): string | null {
+  if (!isBrowser) return null;
+  const m = /^android-app:\/\/([^/]+)/.exec(document.referrer);
+  return m && m[1] !== "com.android.chrome" ? m[1] : null;
+}
+
+export type InstallCheck = { label: string; value: string; ok: boolean | null };
+
+/**
+ * Plain checks shown under "Still waiting?", so the shop owner can see why a phone gets no install offer.
+ * The browser never tells a website the reason itself, so this lists everything the page can see.
+ */
+export async function runInstallChecks(): Promise<InstallCheck[]> {
+  const out: InstallCheck[] = [];
+  const chrome = /Chrome\/(\d+)/.exec(ua);
+  const samsung = /SamsungBrowser\/(\d+)/.exec(ua);
+  const browser = samsung
+    ? `Samsung Internet ${samsung[1]}`
+    : /EdgA\//.test(ua)
+      ? "Edge"
+      : /OPR\//.test(ua)
+        ? "Opera"
+        : isFirefox
+          ? "Firefox"
+          : chrome
+            ? `Chrome ${chrome[1]}`
+            : "Unknown";
+  out.push({ label: "Browser", value: browser, ok: !!(chrome || samsung) && !inAppBrowser && !isFirefox });
+  out.push({ label: "Inside another app's browser", value: inAppBrowser ? "Yes" : "No", ok: !inAppBrowser });
+  const app = openedFromApp();
+  out.push({ label: "Opened from an app", value: app ?? "No", ok: app ? null : true });
+  out.push({ label: "Secure (https)", value: window.isSecureContext ? "Yes" : "No", ok: window.isSecureContext });
+
+  let manifestOk = false;
+  try {
+    const href = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.href;
+    if (href) {
+      const m = await fetch(href, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+      manifestOk = !!m?.name && Array.isArray(m.icons) && m.icons.length > 0;
+    }
+  } catch {
+    manifestOk = false;
+  }
+  out.push({ label: "App details (manifest)", value: manifestOk ? "OK" : "Missing", ok: manifestOk });
+
+  let sw = "Not supported";
+  if ("serviceWorker" in navigator) {
+    const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+    sw = reg?.active ? "Active" : reg ? "Starting" : "Not registered";
+  }
+  out.push({ label: "Service worker", value: sw, ok: sw === "Active" });
+
+  out.push({
+    label: "Chrome says app installed",
+    value: { checking: "Checking…", installed: "Yes", "not-installed": "No", unsupported: "Can't tell" }[relatedApps],
+    ok: relatedApps === "installed" ? false : relatedApps === "not-installed" ? true : null,
+  });
+  out.push({ label: "Running as the app", value: isStandalone() ? "Yes" : "No", ok: null });
+  out.push({ label: "Seconds on this page", value: String(Math.round((Date.now() - loadedAt) / 1000)), ok: null });
+  out.push({ label: "Browser offered install", value: offerSeen ? "Yes" : "Not yet", ok: offerSeen });
+  return out;
 }
