@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  ANDROID_APK_URL,
   closeInstallDialog,
   dismissInstall,
   getInstallMode,
@@ -168,7 +169,7 @@ export function InstallDialog() {
         if (e.target === ref.current) ref.current?.close(); // tap outside closes
       }}
       aria-labelledby="install-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50"
     >
       {open && (
         <div className="relative p-5">
@@ -217,6 +218,8 @@ function DialogBody({ mode, declined, waitedLong }: { mode: string; declined: bo
       );
     case "ios":
       return <IosGuide />;
+    case "apk":
+      return <ApkGuide />;
     case "unsupported":
       return <OtherBrowser />;
     case "waiting":
@@ -310,6 +313,114 @@ function SafariBar() {
   );
 }
 
+/**
+ * Android phones where Chrome never offers the install: download the Android app file (a wrapper that opens
+ * this same website). Android shows a few safety messages for apps from outside Play Store, so each one is
+ * drawn here with the button to tap.
+ */
+function ApkGuide() {
+  const [started, setStarted] = useState(false);
+  const file = ANDROID_APK_URL.split("/").pop() || "app.apk";
+  return (
+    <>
+      <Header icon={<Smartphone className="size-7" aria-hidden />} title="Download our app" />
+      <p className="mt-2 text-center text-base">
+        Your phone can’t add the app from the browser, so download it here. Free, about 2 MB.
+      </p>
+      <a
+        href={ANDROID_APK_URL}
+        download
+        onClick={() => setStarted(true)}
+        className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-lg font-bold text-primary-foreground active:opacity-80"
+      >
+        <Download className="size-5" aria-hidden /> Download app
+      </a>
+      {started && (
+        <p role="status" className="mt-2 rounded-lg bg-secondary p-3 text-center text-sm">
+          Downloading… Follow the steps below.
+        </p>
+      )}
+
+      <h3 className="mt-6 text-base font-bold">What you will see</h3>
+      <p className="text-sm text-muted-foreground">
+        Your phone shows a few safety messages for apps that don’t come from Play Store. This is normal: tap the
+        green button each time.
+      </p>
+      <ol className="mt-3 flex flex-col gap-4">
+        <Step n={1}>
+          Chrome asks about the file. Tap <Key>Download anyway</Key>
+          <PhoneMessage title="File might be harmful" text={`Do you want to download ${file} anyway?`} buttons={["Cancel", "Download anyway"]} tap="Download anyway" />
+        </Step>
+        <Step n={2}>
+          When the download finishes, tap <Key>Open</Key> (or open it from <strong>Downloads</strong>).
+          <PhoneMessage title={file} text="Download complete" buttons={["Open"]} tap="Open" />
+        </Step>
+        <Step n={3}>
+          If your phone says it isn’t allowed to install apps from Chrome: tap <Key>Settings</Key>, switch on{" "}
+          <strong>Allow from this source</strong>, then go back.
+          <PhoneMessage
+            title="Install unknown apps"
+            text="For your security, your phone isn’t allowed to install unknown apps from this source."
+            buttons={["Cancel", "Settings"]}
+            tap="Settings"
+          />
+          <ToggleRow label="Allow from this source" />
+        </Step>
+        <Step n={4}>
+          Tap <Key>Install</Key>
+          <PhoneMessage title="Grocery" text="Do you want to install this app?" buttons={["Cancel", "Install"]} tap="Install" />
+        </Step>
+        <Step n={5}>
+          If <strong>Google Play Protect</strong> shows a warning: tap <Key>More details</Key>, then{" "}
+          <Key>Install anyway</Key>
+          <PhoneMessage title="Google Play Protect" text="This app may be harmful." buttons={["OK", "More details"]} tap="More details" />
+        </Step>
+        <Step n={6}>
+          Tap <Key>Open</Key>. <strong>Grocery</strong> is now on your home screen, like any other app.
+        </Step>
+      </ol>
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        Already have our app? Open <strong>Grocery</strong> from your home screen.
+      </p>
+    </>
+  );
+}
+
+/** A small drawing of a phone's pop-up message, with the button to tap highlighted. */
+function PhoneMessage({ title, text, buttons, tap }: { title: string; text?: string; buttons: string[]; tap: string }) {
+  return (
+    <div aria-hidden className="mt-2 rounded-xl border bg-white p-3 text-sm text-neutral-800 shadow-sm">
+      <p className="font-semibold break-all">{title}</p>
+      {text && <p className="mt-0.5 text-xs text-neutral-500">{text}</p>}
+      <div className="mt-2 flex items-center justify-end gap-2">
+        {buttons.map((b) =>
+          b === tap ? (
+            <span key={b} className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground ring-2 ring-primary ring-offset-2">
+              {b}
+            </span>
+          ) : (
+            <span key={b} className="px-2 py-1 text-xs font-semibold text-neutral-400">
+              {b}
+            </span>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A small drawing of a settings switch turned on. */
+function ToggleRow({ label }: { label: string }) {
+  return (
+    <div aria-hidden className="mt-2 flex items-center justify-between rounded-xl border bg-white p-3 text-sm text-neutral-800">
+      <span className="font-semibold">{label}</span>
+      <span className="flex h-6 w-11 items-center justify-end rounded-full bg-primary p-0.5 ring-2 ring-primary ring-offset-2">
+        <span className="size-5 rounded-full bg-white" />
+      </span>
+    </div>
+  );
+}
+
 /** In-app browsers (Facebook, Instagram, …) and Firefox can't install the app: send the customer to Chrome / Safari. */
 function OtherBrowser() {
   const ios = isIos;
@@ -382,7 +493,7 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-bold text-primary">
         {n}
       </span>
-      <span className="pt-1">{children}</span>
+      <div className="min-w-0 flex-1 pt-1">{children}</div>
     </li>
   );
 }

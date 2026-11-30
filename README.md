@@ -138,6 +138,7 @@ On a phone, or with your browser's phone view (F12, then the device toolbar):
    - **Android Chrome:** one tap opens Chrome's own install box. Chrome only allows this after the customer has tapped the site and spent about 30 seconds on it. If **Install App** is tapped before then, a "Getting the app ready…" box opens and shows **Install now** as soon as Chrome allows it.
    - **iPhone:** **Install App** opens a guide: tap Share, then *Add to Home Screen*. Apple allows no install button.
    - **In-app browsers and Firefox** (Facebook, Instagram): the box explains that this browser can't install apps and offers **Open in Chrome** (on iPhone: open in Safari).
+   - **Android phones where Chrome never offers the install** (some launchers block home-screen icons): when `NEXT_PUBLIC_ANDROID_APK_URL` is set (e.g. `/download/grocery.apk`, file in `public/download/`), the box switches after 15 seconds to **Download our app**, with pictures of each Android safety message and the button to tap. If Chrome offers the install later, it switches back to the one-tap install. Leave the setting empty to keep this off.
    - "App installed" shows only after the browser confirms the install. After that the button disappears, and it never shows inside the installed app.
    - The home-page card can be closed for 14 days. The header button stays.
 

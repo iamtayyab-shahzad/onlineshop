@@ -8,6 +8,10 @@
  * iPhone has no such event: there the button opens the Share → Add to Home Screen guide.
  *
  * Success is only shown after the browser fires `appinstalled` (or the page runs as the installed app).
+ *
+ * Some Android phones never get the offer (Chrome can't add home-screen icons there). When an Android app
+ * file is configured (NEXT_PUBLIC_ANDROID_APK_URL) and Chrome hasn't offered the install after a short
+ * wait, the button offers that app file instead ("apk"). Without the setting the fallback is switched off.
  */
 
 type InstallEvent = Event & {
@@ -21,12 +25,19 @@ export type InstallMode =
   | "prompt" // one tap opens the browser's install box
   | "ios" // iPhone / iPad: Share → Add to Home Screen guide
   | "waiting" // Android browser that can install, but has not offered it yet (Chrome waits for a moment of use)
+  | "apk" // Android browser that never offered the install: download the Android app file instead
   | "unsupported" // a browser that cannot install apps (in-app browsers like Facebook/Instagram, Firefox)
   | "installing" // the customer accepted; waiting for the browser to confirm
   | "installed"; // the browser confirmed the install
 
 const DISMISS_KEY = "install-banner-dismissed-until";
 const DISMISS_DAYS = 14;
+
+/** Android app file offered when Chrome never offers the install, e.g. "/download/grocery.apk". Empty: off. */
+export const ANDROID_APK_URL = process.env.NEXT_PUBLIC_ANDROID_APK_URL ?? "";
+/** How long Chrome gets to offer its own install before the app file is offered instead. */
+const APK_AFTER_MS = 15_000;
+let offerTimedOut = false;
 
 let deferred: InstallEvent | null = null;
 let accepted = false;
@@ -79,6 +90,12 @@ if (isBrowser) {
     emit();
   });
   window.matchMedia?.("(display-mode: standalone)").addEventListener?.("change", emit);
+  if (ANDROID_APK_URL && isAndroid && !inAppBrowser && !isFirefox) {
+    setTimeout(() => {
+      offerTimedOut = true;
+      emit();
+    }, APK_AFTER_MS);
+  }
   // Android Chrome can tell a page that its own app is installed (manifest "related_applications").
   const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<{ platform: string }[]> };
   if (!nav.getInstalledRelatedApps) relatedApps = "unsupported";
@@ -108,7 +125,11 @@ export function getInstallMode(): InstallMode {
   if (deferred) return "prompt";
   if (installedAlready) return "hidden";
   if (isIos) return inAppBrowser ? "unsupported" : "ios";
-  if (isAndroid) return inAppBrowser || isFirefox ? "unsupported" : "waiting";
+  if (isAndroid) {
+    if (inAppBrowser || isFirefox) return "unsupported";
+    // Once Chrome has offered the install on this visit it works on this phone: never switch to the app file.
+    return offerTimedOut && !offerSeen ? "apk" : "waiting";
+  }
   return "hidden"; // computers: Chrome/Edge show their own install icon in the address bar anyway
 }
 
