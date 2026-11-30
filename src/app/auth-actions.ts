@@ -3,8 +3,9 @@
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { loginIdForPhone, safeNextPath } from "@/lib/auth";
+import { isPhoneVerified, loginIdForPhone, safeNextPath, verifyPhonePath } from "@/lib/auth";
 import { normalizePkMobile } from "@/lib/phone";
+import { issueVerifyCode } from "@/lib/phone-codes";
 
 export type AuthFormState = {
   error?: string;
@@ -19,7 +20,7 @@ function friendlyAuthError(error: AuthError, mode: "signin" | "signup"): string 
       return "Wrong phone number or password. Please try again.";
     case "user_already_exists":
     case "email_exists":
-      return "This number already has an account. Please sign in instead.";
+      return "This number already has an account. Please sign in, or tap “Forgot password?” on the sign-in page.";
     case "weak_password":
       return "Please choose a longer password (at least 6 letters or numbers).";
     case "over_request_rate_limit":
@@ -44,9 +45,15 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   if (!password || password.length > 72) return { error: "Please enter your password.", values };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email: loginIdForPhone(phone), password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email: loginIdForPhone(phone), password });
   if (error) return { error: friendlyAuthError(error, "signin"), values };
 
+  // Customers who never proved this number is theirs do it once now (WhatsApp code).
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
+  if (!isPhoneVerified(profile)) {
+    const sent = await issueVerifyCode(supabase, { background: true });
+    redirect(verifyPhonePath(next, sent.ok));
+  }
   redirect(next);
 }
 
@@ -77,11 +84,18 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     // the Supabase dashboard (Authentication → Sign In / Providers → Email).
     console.error("[auth] sign-up returned no session: existing number, or 'Confirm email' is still on");
     return {
-      error: "We could not create your account. If you have signed up before, please sign in instead.",
+      error: "We could not create your account. If you have signed up before, please sign in, or tap “Forgot password?”.",
       values,
     };
   }
 
+  // Last step: prove the number is theirs with a code on WhatsApp. If the database does not have
+  // the phone check yet (migration not run), the account works straight away, as before.
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.session.user.id).maybeSingle();
+  if (!isPhoneVerified(profile)) {
+    const sent = await issueVerifyCode(supabase, { background: true });
+    redirect(verifyPhonePath(next, sent.ok));
+  }
   redirect(next);
 }
 

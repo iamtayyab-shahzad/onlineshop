@@ -3,6 +3,8 @@ import Link from "next/link";
 import { adminDb } from "@/lib/auth";
 import { AdminTitle, Empty, Table } from "@/components/admin/admin-ui";
 import { formatDate } from "@/lib/orders";
+import { isPhoneVerified } from "@/lib/auth";
+import { CustomerAccess } from "./customer-access";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -11,7 +13,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const { q } = await searchParams;
   let query = supabase
     .from("profiles")
-    .select("id, full_name, phone, role, created_at, orders(count)")
+    // "*" keeps this page working before the phone-check migration (phone_verified_at) has been run.
+    .select("*, orders(count)")
     .order("created_at", { ascending: false })
     .limit(200);
   const term = q?.trim().replace(/[%,()]/g, "");
@@ -32,7 +35,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       {!data?.length ? (
         <Empty>No customers found.</Empty>
       ) : (
-        <Table head={["Name", "Phone", "Orders", "Joined", ""]}>
+        <Table head={["Name", "Phone", "Number", "Orders", "Joined", "", ""]}>
           {data.map((c) => (
             <tr key={c.id}>
               <td className="px-3 py-2 font-medium">
@@ -50,6 +53,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                   "—"
                 )}
               </td>
+              <td className="px-3 py-2">
+                {isPhoneVerified(c) ? (
+                  <span className="rounded bg-primary/10 px-1.5 text-xs font-semibold text-primary">Checked</span>
+                ) : (
+                  <span className="rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-900">Not checked</span>
+                )}
+              </td>
               <td className="px-3 py-2 tabular-nums">{c.orders?.[0]?.count ?? 0}</td>
               <td className="px-3 py-2 text-muted-foreground">{formatDate(c.created_at)}</td>
               <td className="px-3 py-2">
@@ -58,6 +68,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                     View orders
                   </Link>
                 )}
+              </td>
+              <td className="px-3 py-2 align-top">
+                {c.role !== "admin" && <CustomerAccess userId={c.id} verified={isPhoneVerified(c)} />}
               </td>
             </tr>
           ))}

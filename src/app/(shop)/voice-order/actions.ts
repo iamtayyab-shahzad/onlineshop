@@ -40,6 +40,9 @@ export async function createVoiceOrder(input: {
     })
     .select("id")
     .single();
+  if (error?.message.includes("phone_not_verified")) {
+    return { ok: false, error: "Please check your number first. Reload this page and enter the code we send on WhatsApp." };
+  }
   if (error || !saved) return { ok: false, error: "Could not send. Please try again or call us." };
   // Tell the admin on WhatsApp after the customer already has their confirmation. Never affects the order.
   after(() => notifyVoiceOrder(supabase, saved.id));

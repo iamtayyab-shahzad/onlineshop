@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight, CircleHelp, ClipboardList, LogOut, MapPin, Package, UserRound } from "lucide-react";
 import { BlockSkeleton } from "@/components/skeletons";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, verifyPhonePath } from "@/lib/auth";
 import { formatPkMobile } from "@/lib/phone";
 import { signOut } from "@/app/auth-actions";
 
@@ -39,7 +39,17 @@ async function AccountContent() {
           Signed in as <strong>{user.fullName || "Customer"}</strong>
           {user.phone && <> · {formatPkMobile(user.phone)}</>}
         </p>
-      ) : (
+      ) : null}
+      {user && !user.phoneVerified ? (
+        <Link
+          href={verifyPhonePath("/account")}
+          className="mb-4 flex flex-col gap-1 rounded-2xl border-2 border-primary bg-card p-4"
+        >
+          <span className="text-lg font-bold">Check your number to order</span>
+          <span className="text-base text-muted-foreground">One-time step: enter the code we send on WhatsApp.</span>
+        </Link>
+      ) : null}
+      {!user ? (
         <div className="mb-4 flex flex-col gap-3 rounded-2xl border bg-card p-4">
           <p className="text-base">Sign in to place orders and see your order history.</p>
           <Link
@@ -52,7 +62,7 @@ async function AccountContent() {
             Create an account
           </Link>
         </div>
-      )}
+      ) : null}
 
       <ul className="flex flex-col gap-3">
         {SECTIONS.map(({ label, hint, icon: Icon, href }) => {

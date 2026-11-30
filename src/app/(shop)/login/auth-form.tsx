@@ -75,6 +75,15 @@ export function AuthForm({
         {mode === "signin" ? "Sign in" : "Create account"}
       </SubmitButton>
 
+      {mode === "signin" && !adminOnly && (
+        <Link
+          href={`/forgot-password${nextQuery}`}
+          className="flex h-11 items-center justify-center text-base font-semibold text-primary underline"
+        >
+          Forgot password?
+        </Link>
+      )}
+
       {adminOnly ? null : mode === "signin" ? (
         <div className="flex flex-col gap-3 border-t pt-4 text-center">
           <p className="text-base">New here?</p>
@@ -84,13 +93,6 @@ export function AuthForm({
           >
             Create an account
           </Link>
-          <p className="text-sm text-muted-foreground">
-            Forgot your password?{" "}
-            <Link href="/help" className="font-semibold text-primary underline">
-              Call us
-            </Link>{" "}
-            and we will reset it.
-          </p>
         </div>
       ) : (
         <p className="border-t pt-4 text-center text-base">

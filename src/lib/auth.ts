@@ -8,6 +8,8 @@ export type CurrentUser = {
   fullName: string;
   phone: string | null;
   isAdmin: boolean;
+  /** The customer proved the number is theirs (WhatsApp code). Admins always count as checked. */
+  phoneVerified: boolean;
 };
 
 /**
@@ -20,24 +22,42 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const userId = data?.claims?.sub;
   if (!userId) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, phone, role")
-    .eq("id", userId)
-    .maybeSingle();
+  // "*" so this keeps working before the phone-check migration has been run (no such column yet).
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
 
   return {
     id: userId,
     fullName: profile?.full_name ?? "",
     phone: profile?.phone ?? null,
     isAdmin: profile?.role === "admin",
+    phoneVerified: isPhoneVerified(profile),
   };
 });
 
-/** Like getCurrentUser, but sends signed-out visitors to the sign-in page and back afterwards. */
+/**
+ * True when the profile's number was checked. Before the migration that adds the column has run,
+ * everyone counts as checked, so the shop keeps working exactly as before.
+ */
+export function isPhoneVerified(profile: { role?: string | null; phone_verified_at?: string | null } | null): boolean {
+  if (!profile) return false;
+  if (profile.role === "admin") return true;
+  if (!("phone_verified_at" in profile)) return true;
+  return !!profile.phone_verified_at;
+}
+
+/** Where a customer whose number is not checked yet goes before anything else. */
+export function verifyPhonePath(next: string, sent = false): string {
+  return `/verify-phone?next=${encodeURIComponent(next)}${sent ? "&sent=1" : ""}`;
+}
+
+/**
+ * Like getCurrentUser, but sends signed-out visitors to the sign-in page and back afterwards,
+ * and customers whose number is not checked yet to the WhatsApp-code page first.
+ */
 export async function requireUser(returnTo: string): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
+  if (!user.phoneVerified) redirect(verifyPhonePath(returnTo));
   return user;
 }
 

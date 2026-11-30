@@ -22,6 +22,7 @@ const ERRORS: Record<string, string> = {
   invalid_amount: "One of the amounts is not allowed. Please check your cart.",
   duplicate_item: "An item is in your cart twice. Please check your cart.",
   payment_method_unavailable: "This payment method is not available right now. Please choose another one.",
+  phone_not_verified: "Please check your number first. Reload this page and enter the code we send on WhatsApp.",
 };
 
 /**

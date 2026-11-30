@@ -48,6 +48,7 @@ All schema changes are kept as SQL files in [`supabase/migrations`](supabase/mig
 10. `20261123090000_product_variants.sql` – product sizes: `products.variant_of` links a size (e.g. 500 g) to its main product (one level only)
 11. `20261124090000_voice_order_alerts.sql` – WhatsApp alert to the admin for every voice order (who, address, note), with resend if it failed
 12. `20261127090000_size_own_photos.sql` – one-time fix: sizes that already have their own photo show it instead of the main product's photo
+13. `20261130090000_phone_verification.sql` – customers prove their number with a WhatsApp code before they can order, "Forgot password" by WhatsApp code, and admin tools to mark a number checked or set a temporary password
 
 **Required Supabase setting (Stage 2):** in Authentication → Sign In / Providers → Email, turn **"Confirm email" OFF**.
 Customers sign in with their mobile number and password, and there is no email to confirm.
@@ -76,6 +77,16 @@ A **voice order** sends the admin one message too (customer, address, note), fol
 - **Orders search:** by customer name, phone or order number, with live suggestions, plus a single date or a date range (Pakistan time).
 - **Voice orders → Create order:** listen, pick the items, and the order is made with the customer's saved name and address, marked done, and the usual WhatsApp alerts go out.
 - **Admin login code:** **Settings → Admin login code** turns on a 6-digit WhatsApp code after the password. It needs the admin WhatsApp number and the alert secret (`NOTIFY_SECRET`) to work, and the database enforces it for that login session. If WhatsApp is ever down and you are locked out, run this in the Supabase SQL Editor: `update public.notification_settings set require_login_code = false;`
+
+## Number check and Forgot password
+
+- **New customers:** after *Create account* we send a 6-digit code on WhatsApp. They type it once and can then order. Customers who signed up earlier do this once at their next sign-in. Sign-in itself stays number + password.
+- **The database refuses orders** (and voice orders) from accounts whose number is not checked, so a fake number cannot order even if the app is bypassed.
+- **Forgot password?** (sign-in page): number → code on WhatsApp → new password → signed in. Every other phone signed in to that account is signed out. This is also how the real owner of a number takes it back if someone else registered it.
+- **Limits:** a code works for 10 minutes and once only; 5 wrong tries; 1 code per minute and 5 per hour per number; 100 codes per hour for the whole shop. Codes are stored only as a hash.
+- **Admin → Customers → Help sign in:** *Mark number checked* (only when you are sure, e.g. they phoned from it) or *Set a new password* (tell them on the phone; they are signed out everywhere).
+- **Needs** the WhatsApp server (`WAHA_*`) and `NOTIFY_SECRET`, the same as order alerts. Until migration 13 is run, the shop works exactly as before and *Forgot password* says to call the shop.
+- If WhatsApp is down for a long time, customers can call you and you use *Mark number checked*.
 
 ## Product sizes (e.g. Vital Tea 1 kg / 500 g / 250 g)
 

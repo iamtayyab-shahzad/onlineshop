@@ -658,6 +658,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string | null
+          phone_verified_at: string | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
@@ -666,6 +667,7 @@ export type Database = {
           full_name?: string
           id: string
           phone?: string | null
+          phone_verified_at?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
@@ -674,6 +676,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string | null
+          phone_verified_at?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
@@ -938,6 +941,30 @@ export type Database = {
       admin_verify_login_code: {
         Args: { p_code: string }
         Returns: string
+      }
+      admin_mark_phone_verified: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
+      admin_set_password: {
+        Args: { p_password: string; p_user: string }
+        Returns: undefined
+      }
+      password_reset_finish: {
+        Args: { p_code: string; p_password: string; p_phone: string; p_secret: string }
+        Returns: string
+      }
+      password_reset_send: {
+        Args: { p_code: string; p_phone: string; p_secret: string }
+        Returns: string
+      }
+      phone_verify_check: {
+        Args: { p_code: string }
+        Returns: string
+      }
+      phone_verify_send: {
+        Args: { p_code: string; p_secret: string }
+        Returns: Json
       }
       claim_order_notification: {
         Args: { p_force?: boolean; p_order_id: string; p_recipient: string; p_secret: string }
