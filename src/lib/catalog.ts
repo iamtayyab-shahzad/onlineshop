@@ -245,6 +245,62 @@ export async function searchProducts(query: string): Promise<ProductWithSizes[]>
   return withSizes(data);
 }
 
+/**
+ * Every main product (sizes attached), grouped by category order then name.
+ * Used by the "All products" list.
+ */
+export async function getAllProducts(): Promise<ProductWithSizes[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalog");
+  const [categories, { data, error }] = await Promise.all([
+    getCategories(),
+    createPublicClient()
+      .from("products")
+      .select(PRODUCT_COLUMNS)
+      .eq("is_active", true)
+      .is("variant_of", null)
+      .order("sort_order")
+      .order("name")
+      .limit(1000),
+  ]);
+  if (error) fail("all products", error.message);
+  const order = new Map(categories.map((c, i) => [c.slug, i]));
+  const sortOf = (p: Product) => (p.category ? (order.get(p.category.slug) ?? 999) : 999);
+  // Array.prototype.sort is stable, so the product order inside each category is kept.
+  return withSizes([...data].sort((a, b) => sortOf(a) - sortOf(b)));
+}
+
+/** One row of the search suggestions shown while typing. Public columns only. */
+export type SearchSuggestion = {
+  slug: string;
+  name: string;
+  name_urdu: string | null;
+  unit_label: string;
+  selling_price: number;
+  image_url: string | null;
+  in_stock: boolean;
+};
+
+/**
+ * Small list of every main product for instant suggestions while typing.
+ * The browser downloads it once and filters it locally, so suggestions appear without waiting.
+ */
+export async function getSearchIndex(): Promise<SearchSuggestion[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
+  const { data, error } = await createPublicClient()
+    .from("products")
+    .select("slug, name, name_urdu, unit_label, selling_price, image_url, in_stock")
+    .eq("is_active", true)
+    .is("variant_of", null)
+    .order("name")
+    .limit(2000);
+  if (error) fail("search list", error.message);
+  return data;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Current public details for the products in a cart (max 100 ids). */

@@ -13,3 +13,10 @@ export function normalizePkMobile(input: string): string | null {
 export function formatPkMobile(phone: string): string {
   return /^03\d{9}$/.test(phone) ? `${phone.slice(0, 4)} ${phone.slice(4)}` : phone;
 }
+
+/** 0300-1234567 → https://wa.me/923001234567 (Pakistan numbers), with an optional first message. */
+export function whatsappLink(phone: string, text?: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `92${digits.slice(1)}`;
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}

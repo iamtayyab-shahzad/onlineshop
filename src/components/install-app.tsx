@@ -61,7 +61,7 @@ export function InstallButton() {
 type Place = "home" | "order" | "help";
 
 const COPY: Record<Place, { title: string; text: string }> = {
-  home: { title: "Get our app", text: "Open the shop in one tap from your home screen. Free." },
+  home: { title: "Get our app", text: "Free, one tap." },
   order: { title: "Order faster next time", text: "Install our app on your phone. Free, takes a few seconds." },
   help: { title: "Install our app", text: "Put the shop on your home screen, like any other app. Free." },
 };
@@ -89,6 +89,49 @@ export function InstallApp({ place }: { place: Place }) {
   const { title, text } = COPY[place];
   const installing = mode === "installing";
 
+  if (place === "home") {
+    // Compact one-row card, so the home page shows products sooner.
+    return (
+      <section aria-label={title} className="flex flex-col gap-1">
+        <div className="flex items-center gap-3 rounded-2xl border bg-card p-2.5 pl-3 shadow-sm">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Smartphone className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-base leading-tight font-bold">{title}</p>
+            <p className="truncate text-sm text-muted-foreground">{text}</p>
+          </div>
+          <button
+            type="button"
+            onClick={startInstall}
+            disabled={installing}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-bold text-primary-foreground active:opacity-80 disabled:opacity-70"
+          >
+            {installing ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <Download className="size-4" aria-hidden />
+            )}
+            {installing ? "Installing…" : "Install"}
+          </button>
+          {!installing && (
+            <button
+              type="button"
+              onClick={dismissInstall}
+              aria-label="Not now"
+              className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-secondary"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
+        {declined && !installing && (
+          <p className="text-center text-sm text-muted-foreground">Install cancelled. Tap Install whenever you like.</p>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section aria-label={title} className="rounded-2xl border-2 border-primary bg-card p-4">
       <div className="flex items-center gap-3">
@@ -99,16 +142,6 @@ export function InstallApp({ place }: { place: Place }) {
           <p className="text-lg leading-tight font-bold">{title}</p>
           <p className="text-sm text-muted-foreground">{text}</p>
         </div>
-        {place === "home" && !installing && (
-          <button
-            type="button"
-            onClick={dismissInstall}
-            aria-label="Not now"
-            className="-mt-6 -mr-2 flex size-10 shrink-0 items-center justify-center self-start rounded-full text-muted-foreground active:bg-secondary"
-          >
-            <X className="size-5" aria-hidden />
-          </button>
-        )}
       </div>
       <BigButton onClick={startInstall} disabled={installing}>
         {installing ? (

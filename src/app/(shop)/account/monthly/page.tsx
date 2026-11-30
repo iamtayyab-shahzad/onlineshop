@@ -41,7 +41,7 @@ async function MonthlyContent() {
         </p>
         <Link
           href="/"
-          className="mx-auto mt-2 inline-flex h-12 items-center rounded-xl bg-primary px-6 text-base font-semibold text-primary-foreground"
+          className="mx-auto mt-2 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-primary px-7 text-lg font-bold text-primary-foreground shadow-md transition-transform active:scale-[0.98]"
         >
           Start shopping
         </Link>

@@ -55,7 +55,7 @@ async function SearchResults({ searchParams }: { searchParams: SP }) {
         <p className="mt-1 text-base text-muted-foreground">Try a shorter word, or browse the categories.</p>
         <Link
           href="/"
-          className="mt-4 inline-flex h-12 items-center rounded-xl bg-primary px-5 text-base font-semibold text-primary-foreground"
+          className="mt-4 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-primary px-7 text-lg font-bold text-primary-foreground shadow-md transition-transform active:scale-[0.98]"
         >
           See all categories
         </Link>
