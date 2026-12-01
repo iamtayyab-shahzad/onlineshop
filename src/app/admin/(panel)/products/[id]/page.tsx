@@ -29,7 +29,7 @@ export default async function EditProductPage({
   const listHref = `/admin/products${listQs.size ? `?${listQs}` : ""}`;
   if (!isUuid(id)) notFound();
   const { supabase } = await adminDb();
-  const [{ data: p }, { data: cost }, { data: images }, { data: cats }, { data: units }, { data: sizes }, { data: mains }] =
+  const [{ data: p }, { data: cost }, { data: images }, { data: cats }, { data: units }, { data: sizes }, { data: mains }, { data: extraCats }] =
     await Promise.all([
     supabase.from("products").select("*").eq("id", id).maybeSingle(),
     supabase.from("product_costs").select("supplier_price").eq("product_id", id).maybeSingle(),
@@ -48,6 +48,7 @@ export default async function EditProductPage({
       .order("selling_price")
       .order("flavour"),
     supabase.from("products").select("id, name, unit_label, image_url").is("variant_of", null).neq("id", id).order("name").limit(500),
+    supabase.from("product_categories").select("category_id").eq("product_id", id),
   ]);
   if (!p) notFound();
   const parent = p.variant_of ? mains?.find((m) => m.id === p.variant_of) : undefined;
@@ -252,6 +253,7 @@ export default async function EditProductPage({
           categories={cats ?? []}
           units={units ?? []}
           variantOf={p.variant_of}
+          extraCategoryIds={(extraCats ?? []).map((c) => c.category_id)}
           mains={
             hasSizes || hasFlavours
               ? undefined

@@ -176,14 +176,27 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
   return data;
 }
 
+/** Products in a category: those whose main category it is, plus those the admin also put in it. */
 export async function getProductsByCategory(categoryId: string): Promise<ProductWithSizes[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("catalog");
-  const { data, error } = await createPublicClient()
+  const db = createPublicClient();
+  const { data: links, error: linkError } = await db
+    .from("product_categories")
+    .select("product_id")
+    .eq("category_id", categoryId)
+    .limit(1000);
+  // Until the extra-categories migration is run, carry on with each product's main category only.
+  if (linkError) console.warn("Extra product categories not loaded:", linkError.message);
+  const extraIds = (links ?? []).map((l) => l.product_id).filter((id) => UUID.test(id));
+  const inCategory = extraIds.length
+    ? `category_id.eq.${categoryId},id.in.(${extraIds.join(",")})`
+    : `category_id.eq.${categoryId}`;
+  const { data, error } = await db
     .from("products")
     .select(PRODUCT_COLUMNS)
-    .eq("category_id", categoryId)
+    .or(inCategory)
     .eq("is_active", true)
     .is("variant_of", null)
     .order("sort_order")

@@ -145,6 +145,20 @@ export async function saveProduct(_p: ActionState, fd: FormData): Promise<Action
   }
   const productId = res.data.id;
 
+  // Extra categories ("Also show in"): replace the saved list with the ticked boxes. Sizes are never listed
+  // on their own, so they keep none. The main category is not repeated here.
+  const extra = variantOf
+    ? []
+    : [...new Set(fd.getAll("extra_category_ids"))].filter((c): c is string => isUuid(c) && c !== category_id).slice(0, 50);
+  const { error: delErr } = await supabase.from("product_categories").delete().eq("product_id", productId);
+  const { error: addErr } = extra.length
+    ? await supabase.from("product_categories").insert(extra.map((category_id) => ({ product_id: productId, category_id })))
+    : { error: null };
+  if (delErr || addErr) {
+    updateTag("catalog");
+    return { error: "The product was saved, but its extra categories were not. Please save again." };
+  }
+
   // Supplier price lives in an admin-only table so it can never reach customers.
   // (The database copies it to this product's flavours; clearing it clears theirs too.)
   if (supplier == null) {

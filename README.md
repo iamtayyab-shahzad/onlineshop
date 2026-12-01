@@ -51,6 +51,7 @@ All schema changes are kept as SQL files in [`supabase/migrations`](supabase/mig
 13. `20261130090000_phone_verification.sql` – customers prove their number with a WhatsApp code before they can order, "Forgot password" by WhatsApp code, and admin tools to mark a number checked or set a temporary password
 14. `20261201090000_flavours_and_photo_orders.sql` – product flavours (same price, own photo) and orders by photo (up to 3 photos, with or without a voice message)
 15. `20261202090000_location_and_name.sql` – exact delivery location on addresses (Google Maps link on orders and WhatsApp alerts) and the new shop name, Online Karyana
+16. `20261203090000_extra_product_categories.sql` – a product can be shown in more than one category
 
 **Required Supabase setting (Stage 2):** in Authentication → Sign In / Providers → Email, turn **"Confirm email" OFF**.
 Customers sign in with their mobile number and password, and there is no email to confirm.

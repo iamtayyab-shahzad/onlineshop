@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminDb } from "@/lib/auth";
+import { isUuid } from "@/lib/admin-types";
 import { ActionForm } from "@/components/admin/action-form";
 import { AdminTitle, Empty, LinkButton, Table } from "@/components/admin/admin-ui";
 import { quickDeleteProduct, quickProductUpdate } from "@/app/admin/_actions/catalog";
@@ -21,7 +22,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     .limit(300);
   const term = q?.trim().replace(/[%,()]/g, "");
   if (term) query = query.ilike("name", `%${term}%`);
-  if (cat) query = query.eq("category_id", cat);
+  if (cat && isUuid(cat)) {
+    // Products whose main category this is, plus those also shown in it ("Also show in").
+    const { data: links } = await supabase.from("product_categories").select("product_id").eq("category_id", cat).limit(1000);
+    const extraIds = (links ?? []).map((l) => l.product_id).filter(isUuid);
+    query = extraIds.length ? query.or(`category_id.eq.${cat},id.in.(${extraIds.join(",")})`) : query.eq("category_id", cat);
+  }
   const [{ data: products }, { data: cats }] = await Promise.all([
     query,
     supabase.from("categories").select("id, name").order("sort_order"),

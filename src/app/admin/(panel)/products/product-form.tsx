@@ -15,6 +15,7 @@ export function ProductForm({
   units,
   mains,
   variantOf,
+  extraCategoryIds = [],
 }: {
   product?: Product;
   /** Starting values for a new product (used by "Add a size"); ignored when editing. */
@@ -26,6 +27,8 @@ export function ProductForm({
   mains?: Opt[];
   /** The main product this is (or will be) a size of. */
   variantOf?: string | null;
+  /** Other categories this product is also shown in (besides its main category). */
+  extraCategoryIds?: string[];
 }) {
   const d = p ?? prefill;
   const isSize = !!variantOf;
@@ -69,6 +72,26 @@ export function ProductForm({
             <textarea name="description" rows={2} maxLength={1000} defaultValue={d?.description ?? ""} className={inputCls + " h-auto py-2"} />
           </label>
         </div>
+        {!isSize && categories.length > 1 && (
+          <fieldset className="mt-3">
+            <legend className="text-sm font-semibold">Also show in these categories (optional)</legend>
+            <p className="text-xs text-muted-foreground">
+              Tick every other category where customers should also find this product. Its main category is the one chosen
+              above.
+            </p>
+            <div className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-2 md:grid-cols-3">
+              {categories.map((c) => (
+                <Check
+                  key={c.id}
+                  label={c.name}
+                  name="extra_category_ids"
+                  value={c.id}
+                  defaultChecked={extraCategoryIds.includes(c.id)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        )}
       </Card>
 
       <Card title="Price">
