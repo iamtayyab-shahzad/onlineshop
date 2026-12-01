@@ -7,18 +7,36 @@ import { createClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Saves a voice order after the browser uploaded the recording to the customer's own private folder. */
-export async function createVoiceOrder(input: {
-  audioPath: string;
+/** Most photos a customer can send with one order. */
+const MAX_PHOTOS = 3;
+
+/**
+ * Saves a voice / photo order after the browser uploaded the recording and/or photos to the customer's
+ * own private folder. It needs a recording, at least one photo, or both.
+ */
+export async function createQuickOrder(input: {
+  audioPath: string | null;
   durationSeconds: number;
+  photoPaths: string[];
   addressId: string | null;
   note: string;
 }): Promise<{ ok: boolean; error?: string }> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Please sign in again." };
-  if (!new RegExp(`^${user.id}/[0-9a-f-]{36}\\.(webm|ogg|m4a|mp4|aac)$`).test(String(input.audioPath))) {
+
+  const audioPath = input.audioPath ? String(input.audioPath) : null;
+  if (audioPath && !new RegExp(`^${user.id}/[0-9a-f-]{36}\\.(webm|ogg|m4a|mp4|aac)$`).test(audioPath)) {
     return { ok: false, error: "Recording upload failed. Please try again." };
   }
+  const photoPaths = Array.isArray(input.photoPaths) ? input.photoPaths.map(String) : [];
+  const photoRe = new RegExp(`^${user.id}/[0-9a-f-]{36}\\.(webp|jpg|png)$`);
+  if (photoPaths.length > MAX_PHOTOS || photoPaths.some((p) => !photoRe.test(p))) {
+    return { ok: false, error: "Photo upload failed. Please try again." };
+  }
+  if (!audioPath && photoPaths.length === 0) {
+    return { ok: false, error: "Please add a photo or a voice message." };
+  }
+
   const supabase = await createClient();
   let addressId: string | null = null;
   if (input.addressId) {
@@ -28,15 +46,16 @@ export async function createVoiceOrder(input: {
     if (!data) return { ok: false, error: "Please choose an address." };
     addressId = data.id;
   }
-  const duration = Math.max(0, Math.min(600, Math.round(Number(input.durationSeconds) || 0)));
+  const duration = audioPath ? Math.max(0, Math.min(600, Math.round(Number(input.durationSeconds) || 0))) : null;
   const { data: saved, error } = await supabase
     .from("voice_orders")
     .insert({
-    user_id: user.id,
-    audio_path: input.audioPath,
-    duration_seconds: duration,
-    address_id: addressId,
-    customer_note: String(input.note ?? "").trim().slice(0, 500) || null,
+      user_id: user.id,
+      audio_path: audioPath,
+      photo_paths: photoPaths,
+      duration_seconds: duration,
+      address_id: addressId,
+      customer_note: String(input.note ?? "").trim().slice(0, 500) || null,
     })
     .select("id")
     .single();

@@ -86,3 +86,13 @@ export async function sendWhatsappAudio(toDigits: string, file: AudioFile): Prom
     return "file";
   }
 }
+
+/** Forwards a photo. Tries WAHA's image message first, then falls back to sending it as a plain file. */
+export async function sendWhatsappImage(toDigits: string, file: AudioFile, caption?: string): Promise<void> {
+  const chatId = `${toDigits}@c.us`;
+  try {
+    await post("/api/sendImage", { chatId, file, ...(caption ? { caption } : {}) });
+  } catch {
+    await post("/api/sendFile", { chatId, file, ...(caption ? { caption } : {}) });
+  }
+}

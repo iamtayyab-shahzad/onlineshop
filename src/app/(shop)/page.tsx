@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, LayoutGrid, Mic } from "lucide-react";
+import { Camera, ChevronRight, LayoutGrid, Mic, type LucideIcon } from "lucide-react";
 import { getAllProducts, getCategories, getFeaturedProducts } from "@/lib/catalog";
 import { SearchBox } from "@/components/search-box";
 import { ProductGrid } from "@/components/product-card";
@@ -15,19 +15,10 @@ export default async function HomePage() {
     <div className="flex flex-col gap-5">
       <SearchBox />
 
-      <Link
-        href="/voice-order"
-        className="flex items-center gap-3 rounded-2xl border-2 border-primary/70 bg-secondary p-2.5 pl-3 shadow-sm active:opacity-80"
-      >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Mic className="size-5" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base leading-tight font-bold">Order by voice</span>
-          <span className="block truncate text-sm text-muted-foreground">Say your list. We call to confirm.</span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden />
-      </Link>
+      <div className="grid grid-cols-2 gap-3">
+        <QuickOrderCard href="/voice-order" icon={Mic} title="Order by voice" text="Say your list" />
+        <QuickOrderCard href="/photo-order" icon={Camera} title="Order by photo" text="Send up to 3 photos" />
+      </div>
 
       <InstallApp place="home" />
 
@@ -102,5 +93,23 @@ export default async function HomePage() {
         </section>
       )}
     </div>
+  );
+}
+
+/** "Order by voice" / "Order by photo": for customers who would rather not search and tap. */
+function QuickOrderCard({ href, icon: Icon, title, text }: { href: string; icon: LucideIcon; title: string; text: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-2 rounded-2xl border-2 border-primary/70 bg-secondary p-2.5 shadow-sm active:opacity-80"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base leading-tight font-bold">{title}</span>
+        <span className="block text-xs leading-tight text-muted-foreground">{text}</span>
+      </span>
+    </Link>
   );
 }

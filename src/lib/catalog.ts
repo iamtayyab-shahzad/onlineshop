@@ -38,6 +38,9 @@ export type Product = {
   max_amount: number | null;
   in_stock: boolean;
   variant_of: string | null;
+  /** Set when this product is one flavour of a main product (e.g. "Mango"); the name already includes it. */
+  flavour: string | null;
+  flavour_urdu: string | null;
   category: { slug: string; name: string; icon: string | null } | null;
   unit: { name: string; allow_decimal: boolean } | null;
 };
@@ -51,8 +54,21 @@ export type Size = {
   in_stock: boolean;
 };
 
-/** A main product together with its active sizes (empty when it has only one size). */
-export type ProductWithSizes = Product & { sizes: Size[] };
+/** One flavour of a main product (e.g. "Mango"): same price, its own photo (or the main product's). */
+export type Flavour = {
+  id: string;
+  slug: string;
+  flavour: string;
+  flavour_urdu: string | null;
+  image_url: string | null;
+  in_stock: boolean;
+};
+
+/**
+ * A main product together with its active sizes (empty when it has only one size) and its flavours
+ * (empty when it has none). A product has sizes or flavours, never both.
+ */
+export type ProductWithSizes = Product & { sizes: Size[]; flavours: Flavour[] };
 
 export type StoreSettings = {
   store_name: string;
@@ -66,8 +82,38 @@ export type StoreSettings = {
 
 const CATEGORY_COLUMNS = "id, name, name_urdu, slug, icon";
 const PRODUCT_COLUMNS =
-  "id, slug, name, name_urdu, unit_label, description, image_url, selling_price, purchase_method, min_qty, max_qty, qty_step, min_amount, max_amount, in_stock, variant_of, category:categories(slug, name, icon), unit:units(name, allow_decimal)";
-const SIZE_COLUMNS = "id, slug, unit_label, selling_price, in_stock, variant_of";
+  "id, slug, name, name_urdu, unit_label, description, image_url, selling_price, purchase_method, min_qty, max_qty, qty_step, min_amount, max_amount, in_stock, variant_of, flavour, flavour_urdu, category:categories(slug, name, icon), unit:units(name, allow_decimal)";
+const SIZE_COLUMNS = "id, slug, unit_label, selling_price, in_stock, variant_of, flavour, flavour_urdu, image_url";
+
+type SizeRow = {
+  id: string;
+  slug: string;
+  unit_label: string;
+  selling_price: number;
+  in_stock: boolean;
+  variant_of: string | null;
+  flavour: string | null;
+  flavour_urdu: string | null;
+  image_url: string | null;
+};
+const toSize = ({ id, slug, unit_label, selling_price, in_stock }: SizeRow): Size => ({
+  id,
+  slug,
+  unit_label,
+  selling_price,
+  in_stock,
+});
+const toFlavour = ({ id, slug, flavour, flavour_urdu, image_url, in_stock }: SizeRow): Flavour => ({
+  id,
+  slug,
+  flavour: flavour ?? "",
+  flavour_urdu,
+  image_url,
+  in_stock,
+});
+const byFlavourName = (a: Flavour, b: Flavour) => a.flavour.localeCompare(b.flavour);
+/** Main products and flavours are listed in the shop; sizes are only picked on their product page. */
+const LISTED = "variant_of.is.null,flavour.not.is.null";
 
 function fail(context: string, message: string): never {
   throw new Error(`Could not load ${context}: ${message}`);
@@ -86,19 +132,21 @@ async function withSizes(products: Product[]): Promise<ProductWithSizes[]> {
     .in("variant_of", ids)
     .eq("is_active", true);
   if (error) fail("product sizes", error.message);
-  const byMain = new Map<string, Size[]>();
+  const byMain = new Map<string, SizeRow[]>();
   for (const s of data) {
     if (!s.variant_of) continue;
     const list = byMain.get(s.variant_of) ?? [];
     list.push(s);
     byMain.set(s.variant_of, list);
   }
-  return products.map((p) => ({
-    ...p,
-    sizes: (byMain.get(p.id) ?? [])
-      .sort(bySizeOrder)
-      .map(({ id, slug, unit_label, selling_price, in_stock }) => ({ id, slug, unit_label, selling_price, in_stock })),
-  }));
+  return products.map((p) => {
+    const kids = byMain.get(p.id) ?? [];
+    return {
+      ...p,
+      sizes: kids.filter((k) => !k.flavour).map(toSize).sort(bySizeOrder),
+      flavours: kids.filter((k) => k.flavour).map(toFlavour).sort(byFlavourName),
+    };
+  });
 }
 
 export async function getCategories(): Promise<Category[]> {
@@ -188,11 +236,29 @@ export async function getSizeGroup(product: { id: string; variant_of: string | n
     .from("products")
     .select(SIZE_COLUMNS)
     .or(`id.eq.${mainId},variant_of.eq.${mainId}`)
+    .is("flavour", null)
     .eq("is_active", true);
   if (error) fail("product sizes", error.message);
-  return data
-    .sort(bySizeOrder)
-    .map(({ id, slug, unit_label, selling_price, in_stock }) => ({ id, slug, unit_label, selling_price, in_stock }));
+  return data.map(toSize).sort(bySizeOrder);
+}
+
+/**
+ * The flavours a customer can pick on a product page (works from the main product or any flavour),
+ * sorted by name. Empty when the product has no flavours.
+ */
+export async function getFlavourGroup(product: { id: string; variant_of: string | null }): Promise<Flavour[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalog");
+  const mainId = product.variant_of ?? product.id;
+  const { data, error } = await createPublicClient()
+    .from("products")
+    .select(SIZE_COLUMNS)
+    .eq("variant_of", mainId)
+    .not("flavour", "is", null)
+    .eq("is_active", true);
+  if (error) fail("product flavours", error.message);
+  return data.map(toFlavour).sort(byFlavourName);
 }
 
 /** Slugs for prerendering product pages at build time. */
@@ -235,7 +301,7 @@ export async function searchProducts(query: string): Promise<ProductWithSizes[]>
     .from("products")
     .select(PRODUCT_COLUMNS)
     .eq("is_active", true)
-    .is("variant_of", null);
+    .or(LISTED);
   // Every word must match the English or Urdu name (AND across words).
   for (const w of words) {
     request = request.or(`name.ilike.%${w}%,name_urdu.ilike.%${w}%`);
@@ -294,7 +360,7 @@ export async function getSearchIndex(): Promise<SearchSuggestion[]> {
     .from("products")
     .select("slug, name, name_urdu, unit_label, selling_price, image_url, in_stock")
     .eq("is_active", true)
-    .is("variant_of", null)
+    .or(LISTED)
     .order("name")
     .limit(2000);
   if (error) fail("search list", error.message);

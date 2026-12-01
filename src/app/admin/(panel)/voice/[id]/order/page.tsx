@@ -7,6 +7,7 @@ import { createOrderFromVoice } from "@/app/admin/_actions/order-edit";
 import { OrderEditor } from "../../../orders/order-editor";
 import { isUuid } from "@/lib/admin-types";
 import { formatDate } from "@/lib/orders";
+import { orderFilePaths, VoiceOrderMedia } from "../../voice-media";
 
 export const metadata: Metadata = { title: "Create order" };
 
@@ -18,7 +19,7 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
     supabase
       .from("voice_orders")
       .select(
-        "id, audio_path, duration_seconds, customer_note, status, created_at, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark), orders(id, order_number)",
+        "id, audio_path, photo_paths, duration_seconds, customer_note, status, created_at, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark), orders(id, order_number)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -26,13 +27,17 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
   ]);
   if (!v) notFound();
 
-  const { data: signed } = await supabase.storage.from("voice-orders").createSignedUrl(v.audio_path, 3600);
+  const paths = orderFilePaths(v);
+  const { data: signed } = paths.length
+    ? await supabase.storage.from("voice-orders").createSignedUrls(paths, 3600)
+    : { data: [] };
+  const urlFor = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
   const a = v.addresses;
   const phone = a?.phone ?? v.profiles?.phone;
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <AdminTitle title="Create order from voice message" backHref="/admin/voice" />
+      <AdminTitle title={v.audio_path ? "Create order from voice message" : "Create order from photos"} backHref="/admin/voice" />
       <Card>
         <p className="font-semibold">
           {a?.recipient_name || v.profiles?.full_name || "Customer"}
@@ -56,15 +61,16 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
           </p>
         ) : (
           <p className="mt-1 text-sm text-amber-700">
-            This voice message has no address. The customer&apos;s saved address is used if they have one.
+            This message has no address. The customer&apos;s saved address is used if they have one.
           </p>
         )}
         {v.customer_note && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Note: {v.customer_note}</p>}
-        {signed?.signedUrl ? (
-          <audio controls preload="none" src={signed.signedUrl} className="mt-3 w-full" />
-        ) : (
-          <p className="mt-3 text-sm text-destructive">Audio file not found.</p>
-        )}
+        <VoiceOrderMedia
+          audioPath={v.audio_path}
+          photoPaths={v.photo_paths ?? []}
+          urlFor={(p) => urlFor.get(p) ?? undefined}
+          className="mt-3"
+        />
       </Card>
 
       {v.orders ? (

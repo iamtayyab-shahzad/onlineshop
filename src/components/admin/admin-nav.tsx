@@ -24,7 +24,7 @@ const LINKS = [
   { href: "/admin/orders", label: "Orders", icon: Package },
   { href: "/admin/deliveries", label: "In progress", icon: Truck },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
-  { href: "/admin/voice", label: "Voice orders", icon: Mic },
+  { href: "/admin/voice", label: "Voice & photo orders", icon: Mic },
   { href: "/admin/products", label: "Products", icon: Boxes },
   { href: "/admin/images", label: "Images", icon: Images },
   { href: "/admin/categories", label: "Categories", icon: Tags },

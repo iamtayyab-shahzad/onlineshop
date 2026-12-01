@@ -7,8 +7,9 @@ import { updateVoiceOrder } from "@/app/admin/_actions/orders";
 import { resendVoiceAlert } from "@/app/admin/_actions/notifications";
 import { formatDate } from "@/lib/orders";
 import { cn } from "@/lib/utils";
+import { orderFilePaths, VoiceOrderMedia } from "./voice-media";
 
-export const metadata: Metadata = { title: "Voice orders" };
+export const metadata: Metadata = { title: "Voice & photo orders" };
 
 const TABS = ["new", "converted", "rejected"] as const;
 const TAB_LABEL = { new: "New", converted: "Done", rejected: "Rejected" };
@@ -20,14 +21,14 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
   const { data } = await supabase
     .from("voice_orders")
     .select(
-      "id, audio_path, duration_seconds, customer_note, admin_note, status, created_at, alerted_at, alert_error, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark), orders(id, order_number)",
+      "id, audio_path, photo_paths, duration_seconds, customer_note, admin_note, status, created_at, alerted_at, alert_error, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark), orders(id, order_number)",
     )
     .eq("status", tab)
     .order("created_at", { ascending: tab === "new" })
     .limit(50);
 
-  // Private audio: short-lived signed links, only ever created for an admin.
-  const paths = (data ?? []).map((v) => v.audio_path);
+  // Private audio and photos: short-lived signed links, only ever created for an admin.
+  const paths = (data ?? []).flatMap(orderFilePaths);
   const { data: signed } = paths.length
     ? await supabase.storage.from("voice-orders").createSignedUrls(paths, 3600)
     : { data: [] };
@@ -35,7 +36,7 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col gap-4">
-      <AdminTitle title="Voice orders" />
+      <AdminTitle title="Voice & photo orders" />
       <div className="flex gap-2">
         {TABS.map((t) => (
           <Link
@@ -50,10 +51,10 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </div>
-      {!data?.length && <Empty>No voice orders here.</Empty>}
+      {!data?.length && <Empty>No voice or photo orders here.</Empty>}
       {data?.map((v) => {
-        const src = urlFor.get(v.audio_path);
         const a = v.addresses;
+        const photos = v.photo_paths ?? [];
         return (
           <Card key={v.id}>
             <div className="flex flex-wrap justify-between gap-2">
@@ -64,8 +65,11 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
                 </a>
               </p>
               <span className="text-sm text-muted-foreground">
-                {formatDate(v.created_at)}
-                {v.duration_seconds ? ` · ${v.duration_seconds}s` : ""}
+                {[v.audio_path ? "🎤 voice" : "", photos.length ? `📷 ${photos.length} photo${photos.length > 1 ? "s" : ""}` : ""]
+                  .filter(Boolean)
+                  .join(" + ")}{" "}
+                · {formatDate(v.created_at)}
+                {v.audio_path && v.duration_seconds ? ` · ${v.duration_seconds}s` : ""}
               </span>
             </div>
             {a && (
@@ -75,11 +79,12 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
               </p>
             )}
             {v.customer_note && <p className="mt-1 rounded-lg bg-amber-50 p-2 text-sm">Note: {v.customer_note}</p>}
-            {src ? (
-              <audio controls preload="none" src={src} className="my-3 w-full" />
-            ) : (
-              <p className="my-3 text-sm text-destructive">Audio file not found.</p>
-            )}
+            <VoiceOrderMedia
+              audioPath={v.audio_path}
+              photoPaths={photos}
+              urlFor={(p) => urlFor.get(p) ?? undefined}
+              className="my-3"
+            />
             {v.status === "new" && !v.alerted_at && (
               <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-2 text-sm">
                 <span>
@@ -131,7 +136,7 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
         );
       })}
       <p className="text-xs text-muted-foreground">
-        Listen, then call the customer or create the order yourself. Nothing is sent to the customer automatically.
+        Listen and look at the photos, then call the customer or create the order yourself. Nothing is sent to the customer automatically.
       </p>
     </div>
   );

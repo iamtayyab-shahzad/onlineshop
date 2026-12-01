@@ -146,13 +146,100 @@ export async function saveProduct(_p: ActionState, fd: FormData): Promise<Action
   const productId = res.data.id;
 
   // Supplier price lives in an admin-only table so it can never reach customers.
-  if (supplier == null) await supabase.from("product_costs").delete().eq("product_id", productId);
-  else await supabase.from("product_costs").upsert({ product_id: productId, supplier_price: supplier });
+  // (The database copies it to this product's flavours; clearing it clears theirs too.)
+  if (supplier == null) {
+    await supabase.from("product_costs").delete().eq("product_id", productId);
+    const { data: flavours } = await supabase.from("products").select("id").eq("variant_of", productId).not("flavour", "is", null);
+    if (flavours?.length) await supabase.from("product_costs").delete().in("product_id", flavours.map((f) => f.id));
+  } else {
+    await supabase.from("product_costs").upsert({ product_id: productId, supplier_price: supplier });
+  }
 
   updateTag("catalog");
   if (!isUuid(id)) redirect(`/admin/products/${productId}?created=1`);
   refresh();
   return { ok: "Saved." };
+}
+
+/* -------------------------------- Flavours -------------------------------- */
+
+/**
+ * Adds a flavour (e.g. "Mango") to a main product. The database copies the name, price, buying rules and
+ * supplier price from the main product; the flavour starts with the main product's photo.
+ */
+export async function addFlavour(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase } = await adminDb();
+  const mainId = fd.get("main_id");
+  const flavour = text(fd, "flavour", 40);
+  if (!isUuid(mainId)) return { error: "Invalid request." };
+  if (!flavour) return { error: "Please type the flavour name, e.g. Mango." };
+
+  const { data: main } = await supabase
+    .from("products")
+    .select("id, slug, name, unit_label, image_url, variant_of, category_id, unit_id, selling_price, is_active")
+    .eq("id", mainId)
+    .maybeSingle();
+  if (!main) return { error: "Product not found." };
+  if (main.variant_of) return { error: "This is itself a size or flavour. Add flavours on the main product." };
+
+  const { data: kids } = await supabase.from("products").select("flavour").eq("variant_of", main.id);
+  if (kids?.some((k) => !k.flavour)) {
+    return { error: "This product has sizes. A product can have sizes or flavours, not both." };
+  }
+  if (kids?.some((k) => k.flavour?.toLowerCase() === flavour.toLowerCase())) {
+    return { error: `“${flavour}” is already added.` };
+  }
+
+  const base = slugify(`${main.slug} ${flavour}`) || `item-${Date.now()}`;
+  const { data: used } = await supabase.from("products").select("slug").like("slug", `${base}%`).limit(500);
+  const taken = new Set((used ?? []).map((o) => o.slug));
+  let slug = base;
+  for (let n = 2; taken.has(slug) && n < 1000; n++) slug = slugify(`${base} ${n}`);
+
+  // Name, price and rules are filled in by the database from the main product.
+  const { error } = await supabase.from("products").insert({
+    name: `${main.name} (${flavour})`,
+    slug,
+    variant_of: main.id,
+    flavour,
+    flavour_urdu: text(fd, "flavour_urdu", 40),
+    category_id: main.category_id,
+    unit_id: main.unit_id,
+    unit_label: main.unit_label,
+    selling_price: main.selling_price,
+    image_url: main.image_url,
+    is_active: true,
+    in_stock: true,
+  });
+  if (error) {
+    if (error.code === UNIQUE) return { error: `“${flavour}” is already added.` };
+    return { error: "Could not add the flavour. Please try again." };
+  }
+  return done(`Added “${flavour}”.`);
+}
+
+/** Edits a flavour: its name (Urdu too), stock and whether it shows in the shop. */
+export async function saveFlavour(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase } = await adminDb();
+  const id = fd.get("id");
+  const flavour = text(fd, "flavour", 40);
+  if (!isUuid(id)) return { error: "Invalid request." };
+  if (!flavour) return { error: "Please type the flavour name." };
+  const { error } = await supabase
+    .from("products")
+    .update({
+      flavour,
+      flavour_urdu: text(fd, "flavour_urdu", 40),
+      in_stock: bool(fd, "in_stock"),
+      is_active: bool(fd, "is_active"),
+    })
+    .eq("id", id)
+    .not("flavour", "is", null);
+  if (error) {
+    if (error.code === UNIQUE) return { error: `This product already has a flavour called “${flavour}”.` };
+    return { error: "Could not save. Please try again." };
+  }
+  return done("Saved.");
 }
 
 /** Deleting keeps old orders intact: order lines keep their own copy of name, unit and price. */

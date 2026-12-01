@@ -557,6 +557,8 @@ export type Database = {
           category_id: string
           created_at: string
           description: string | null
+          flavour: string | null
+          flavour_urdu: string | null
           id: string
           image_url: string | null
           in_stock: boolean
@@ -582,6 +584,8 @@ export type Database = {
           category_id: string
           created_at?: string
           description?: string | null
+          flavour?: string | null
+          flavour_urdu?: string | null
           id?: string
           image_url?: string | null
           in_stock?: boolean
@@ -607,6 +611,8 @@ export type Database = {
           category_id?: string
           created_at?: string
           description?: string | null
+          flavour?: string | null
+          flavour_urdu?: string | null
           id?: string
           image_url?: string | null
           in_stock?: boolean
@@ -815,12 +821,13 @@ export type Database = {
           alert_error: string | null
           alerted_at: string | null
           admin_note: string | null
-          audio_path: string
+          audio_path: string | null
           created_at: string
           customer_note: string | null
           duration_seconds: number | null
           id: string
           order_id: string | null
+          photo_paths: string[]
           status: Database["public"]["Enums"]["voice_order_status"]
           updated_at: string
           user_id: string
@@ -831,12 +838,13 @@ export type Database = {
           alert_error?: string | null
           alerted_at?: string | null
           admin_note?: string | null
-          audio_path: string
+          audio_path?: string | null
           created_at?: string
           customer_note?: string | null
           duration_seconds?: number | null
           id?: string
           order_id?: string | null
+          photo_paths?: string[]
           status?: Database["public"]["Enums"]["voice_order_status"]
           updated_at?: string
           user_id: string
@@ -847,12 +855,13 @@ export type Database = {
           alert_error?: string | null
           alerted_at?: string | null
           admin_note?: string | null
-          audio_path?: string
+          audio_path?: string | null
           created_at?: string
           customer_note?: string | null
           duration_seconds?: number | null
           id?: string
           order_id?: string | null
+          photo_paths?: string[]
           status?: Database["public"]["Enums"]["voice_order_status"]
           updated_at?: string
           user_id?: string

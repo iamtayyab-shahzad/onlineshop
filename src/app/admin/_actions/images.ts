@@ -189,7 +189,7 @@ export async function revertToMainPhoto(_p: ActionState, fd: FormData): Promise<
   const id = fd.get("product_id");
   if (!isUuid(id)) return { error: "Invalid request." };
   const { data: p } = await supabase.from("products").select("variant_of").eq("id", id).single();
-  if (!p?.variant_of) return { error: "This is not a size of another product." };
+  if (!p?.variant_of) return { error: "This is not a size or flavour of another product." };
   const { data: main } = await supabase.from("products").select("image_url").eq("id", p.variant_of).single();
   const { error } = await supabase.from("products").update({ image_url: main?.image_url ?? null }).eq("id", id);
   if (error) return { error: "Could not save." };

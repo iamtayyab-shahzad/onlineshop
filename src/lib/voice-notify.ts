@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { formatDate } from "@/lib/orders";
-import { normalizeWhatsapp, sendWhatsapp, sendWhatsappAudio, wahaConfigured } from "@/lib/waha";
+import { normalizeWhatsapp, sendWhatsapp, sendWhatsappAudio, sendWhatsappImage, wahaConfigured } from "@/lib/waha";
 import type { NotifyOutcome } from "@/lib/order-notify";
 
 /**
@@ -22,7 +22,34 @@ type Payload = {
   note: string | null;
   seconds: number | null;
   audio_path: string | null;
+  photo_paths?: string[] | null;
 };
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const IMAGE_MIME: Record<string, string> = { webp: "image/webp", jpg: "image/jpeg", png: "image/png" };
+
+/** Forwards the customer's photos, best effort and one by one: a failure is only logged. */
+async function forwardPhotos(db: SupabaseClient<Database>, number: string, paths: string[]) {
+  for (const [i, path] of paths.entries()) {
+    try {
+      const { data: blob, error } = await db.storage.from("voice-orders").download(path);
+      if (error || !blob) throw new Error("photo not found");
+      if (blob.size > MAX_PHOTO_BYTES) throw new Error("photo too large");
+      const ext = (path.split(".").pop() ?? "jpg").toLowerCase();
+      await sendWhatsappImage(
+        number,
+        {
+          data: Buffer.from(await blob.arrayBuffer()).toString("base64"),
+          mimetype: IMAGE_MIME[ext] ?? "image/jpeg",
+          filename: `photo-order-${i + 1}.${ext}`,
+        },
+        `📷 Photo ${i + 1} of ${paths.length}`,
+      );
+    } catch (e) {
+      console.error("Could not forward an order photo", e instanceof Error ? e.message : e);
+    }
+  }
+}
 
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const MIME: Record<string, string> = {
@@ -53,16 +80,19 @@ async function forwardAudio(db: SupabaseClient<Database>, number: string, path: 
 
 function message(p: Payload): string {
   const where = [p.address, p.area].filter(Boolean).join(", ");
+  const photos = p.photo_paths?.length ?? 0;
+  const photoText = photos ? `${photos} photo${photos > 1 ? "s" : ""}` : "";
+  const follows = [p.audio_path ? "the recording" : "", photoText ? `the ${photoText}` : ""].filter(Boolean).join(" and ");
   return [
-    "🎤 New voice order",
-    `${formatDate(p.placed_at)}${p.seconds ? ` · ${p.seconds}s` : ""}`,
+    p.audio_path ? `🎤 New voice order${photoText ? ` (+ ${photoText})` : ""}` : `📷 New photo order (${photoText})`,
+    `${formatDate(p.placed_at)}${p.audio_path && p.seconds ? ` · ${p.seconds}s` : ""}`,
     "",
     `👤 ${p.customer_name || "Customer"}`,
     p.customer_phone ? `📞 ${p.customer_phone}` : null,
     where ? `📍 ${where}${p.landmark ? ` (near ${p.landmark})` : ""}` : null,
     p.note ? `📝 Note: ${p.note}` : null,
     "",
-    "🎧 The recording follows in the next message. If it does not arrive or will not play, listen to it in the admin panel → Voice orders.",
+    `${p.audio_path ? "🎧" : "📷"} ${follows ? `${follows[0].toUpperCase()}${follows.slice(1)} follow` : "Details follow"} in the next messages. If something does not arrive, open the admin panel → Voice & photo orders.`,
   ]
     .filter((l): l is string => l !== null)
     .join("\n");
@@ -98,6 +128,7 @@ export async function notifyVoiceOrder(
       if (!number) throw new Error("No admin WhatsApp number is set");
       await sendWhatsapp(number, message(payload));
       ok = true;
+      await forwardPhotos(db, number, (payload.photo_paths ?? []).slice(0, 3));
       await forwardAudio(db, number, payload.audio_path);
     } catch (e) {
       reason = e instanceof Error ? e.message : "Unknown error";

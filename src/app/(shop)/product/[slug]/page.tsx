@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getAllProductSlugs, getProductBySlug, getSizeGroup } from "@/lib/catalog";
+import { getAllProductSlugs, getFlavourGroup, getProductBySlug, getSizeGroup } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 import { AddToCartButton, AmountPicker } from "@/components/add-to-cart-button";
 import { SaveProductButton } from "@/components/save-to-monthly";
 import { toCartItem } from "@/lib/catalog-item";
 import { ProductImage } from "@/components/product-image";
 import { SizePicker } from "@/components/size-picker";
+import { FlavourPicker } from "@/components/flavour-picker";
 import { PageTitle } from "@/components/page-title";
 import { BlockSkeleton } from "@/components/skeletons";
 import Link from "next/link";
@@ -34,7 +35,9 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
   const category = product.category;
-  const sizes = await getSizeGroup(product);
+  const [sizes, flavours] = await Promise.all([getSizeGroup(product), getFlavourGroup(product)]);
+  // The main product of a flavour family is only a menu: the customer buys one of its flavours.
+  const choose = !product.flavour && flavours.length > 0;
 
   return (
     <article className="flex flex-col gap-4">
@@ -51,15 +54,23 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
           <p className="text-3xl font-bold">{formatPrice(product.selling_price)}</p>
         </div>
       </div>
-      <SizePicker sizes={sizes} currentId={product.id} />
+      {flavours.length > 0 ? (
+        <FlavourPicker flavours={flavours} currentId={product.id} fallbackImage={product.flavour ? null : product.image_url} />
+      ) : (
+        <SizePicker sizes={sizes} currentId={product.id} />
+      )}
       {product.description && <p className="text-lg leading-relaxed">{product.description}</p>}
-      {product.purchase_method !== "amount" || !product.in_stock ? (
+      {choose ? (
+        <p className="rounded-2xl bg-secondary p-4 text-center text-lg font-semibold">
+          Choose a flavour above to add it to your cart.
+        </p>
+      ) : product.purchase_method !== "amount" || !product.in_stock ? (
         <AddToCartButton item={toCartItem(product)} inStock={product.in_stock} size="lg" />
       ) : null}
-      {product.in_stock && product.purchase_method !== "quantity" && product.min_amount != null && (
+      {!choose && product.in_stock && product.purchase_method !== "quantity" && product.min_amount != null && (
         <AmountPicker item={toCartItem(product)} />
       )}
-      {product.in_stock && <SaveProductButton item={toCartItem(product)} />}
+      {!choose && product.in_stock && <SaveProductButton item={toCartItem(product)} />}
       <Link
         href="/cart"
         className="flex h-12 items-center justify-center rounded-xl border-2 text-base font-semibold"

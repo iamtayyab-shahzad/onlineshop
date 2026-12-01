@@ -49,6 +49,7 @@ All schema changes are kept as SQL files in [`supabase/migrations`](supabase/mig
 11. `20261124090000_voice_order_alerts.sql` – WhatsApp alert to the admin for every voice order (who, address, note), with resend if it failed
 12. `20261127090000_size_own_photos.sql` – one-time fix: sizes that already have their own photo show it instead of the main product's photo
 13. `20261130090000_phone_verification.sql` – customers prove their number with a WhatsApp code before they can order, "Forgot password" by WhatsApp code, and admin tools to mark a number checked or set a temporary password
+14. `20261201090000_flavours_and_photo_orders.sql` – product flavours (same price, own photo) and orders by photo (up to 3 photos, with or without a voice message)
 
 **Required Supabase setting (Stage 2):** in Authentication → Sign In / Providers → Email, turn **"Confirm email" OFF**.
 Customers sign in with their mobile number and password, and there is no email to confirm.
