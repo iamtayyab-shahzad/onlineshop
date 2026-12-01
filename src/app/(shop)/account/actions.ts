@@ -26,6 +26,21 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   return { ok: "Saved." };
 }
 
+/** The optional map pin from the address form: null when not given, "bad" when it does not make sense. */
+function readLocation(fd: FormData): { lat: number; lng: number; acc: number | null } | null | "bad" {
+  const raw = (k: string) => String(fd.get(k) ?? "").trim();
+  if (!raw("latitude") && !raw("longitude")) return null;
+  const lat = Number(raw("latitude"));
+  const lng = Number(raw("longitude"));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return "bad";
+  const acc = raw("location_accuracy_m") ? Number(raw("location_accuracy_m")) : NaN;
+  return {
+    lat: Math.round(lat * 1e6) / 1e6,
+    lng: Math.round(lng * 1e6) / 1e6,
+    acc: Number.isFinite(acc) && acc >= 0 ? Math.min(Math.round(acc), 100000) : null,
+  };
+}
+
 export async function saveAddress(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/account/addresses");
@@ -46,6 +61,8 @@ export async function saveAddress(_prev: FormState, formData: FormData): Promise
   if (area.length < 2 || area.length > 80) return { error: "Please enter your area or sector." };
   if (line.length < 5 || line.length > 300) return { error: "Please enter your full address (house, street, block)." };
   if (landmark.length > 150) return { error: "Landmark is too long." };
+  const location = readLocation(formData);
+  if (location === "bad") return { error: "The map location looks wrong. Tap “Remove” under the map and try again." };
 
   const supabase = await createClient();
   const values = {
@@ -55,6 +72,9 @@ export async function saveAddress(_prev: FormState, formData: FormData): Promise
     area,
     address_line: line,
     landmark: landmark || null,
+    latitude: location?.lat ?? null,
+    longitude: location?.lng ?? null,
+    location_accuracy_m: location?.acc ?? null,
   };
 
   let addressId = id;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MapLink } from "@/components/map-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminDb } from "@/lib/auth";
@@ -19,7 +20,7 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
     supabase
       .from("voice_orders")
       .select(
-        "id, audio_path, photo_paths, duration_seconds, customer_note, status, created_at, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark), orders(id, order_number)",
+        "id, audio_path, photo_paths, duration_seconds, customer_note, status, created_at, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark, latitude, longitude), orders(id, order_number)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -59,6 +60,9 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
             Deliver to: {a.address_line}, {a.area}
             {a.landmark ? ` (near ${a.landmark})` : ""}
           </p>
+        ) : null}
+        {a ? (
+          <MapLink lat={a.latitude} lng={a.longitude} className="mt-2" />
         ) : (
           <p className="mt-1 text-sm text-amber-700">
             This message has no address. The customer&apos;s saved address is used if they have one.

@@ -10,19 +10,20 @@ import { cn } from "@/lib/utils";
 type Props = {
   item: CartItem;
   inStock?: boolean;
-  size?: "default" | "lg";
+  size?: "sm" | "default" | "lg";
   className?: string;
 };
 
-/** "Add" button that turns into a − qty + stepper once the item is in the cart. */
+/** "Add" button that turns into a − qty + stepper once the item is in the cart. `sm` fits the 3-column product grid. */
 export function AddToCartButton({ item, inStock = true, size = "default", className }: Props) {
   const line = useCart().find((l) => l.id === item.id);
   const rule = ruleOf(item);
-  const height = size === "lg" ? "h-14 text-lg" : "h-12 text-base";
+  const height = size === "lg" ? "h-14 text-lg" : size === "sm" ? "h-10 text-sm" : "h-12 text-base";
+  const sm = size === "sm";
 
   if (!inStock) {
     return (
-      <p className={cn("flex items-center justify-center rounded-xl bg-muted px-4 font-semibold text-muted-foreground", height, className)}>
+      <p className={cn("flex items-center justify-center rounded-xl bg-muted text-center font-semibold text-muted-foreground", sm ? "px-1" : "px-4", height, className)}>
         Out of stock
       </p>
     );
@@ -30,7 +31,7 @@ export function AddToCartButton({ item, inStock = true, size = "default", classN
 
   if (line?.amount) {
     return (
-      <p className={cn("flex items-center justify-center rounded-xl border-2 border-primary px-3 text-center font-semibold text-primary", height, className)}>
+      <p className={cn("flex items-center justify-center rounded-xl border-2 border-primary text-center leading-tight font-semibold text-primary", sm ? "h-10 px-1 text-xs" : `px-3 ${height}`, className)}>
         {formatPrice(line.amount)} in cart
       </p>
     );
@@ -43,7 +44,7 @@ export function AddToCartButton({ item, inStock = true, size = "default", classN
         <button
           type="button"
           onClick={() => cart.setAmount(item, rule.minAmount ?? 0)}
-          className={cn("w-full rounded-xl bg-primary px-4 font-semibold text-primary-foreground active:bg-primary/85", height, className)}
+          className={cn("w-full rounded-xl bg-primary font-semibold text-primary-foreground active:bg-primary/85", sm ? "px-1" : "px-4", height, className)}
         >
           Add {formatPrice(rule.minAmount ?? 0)}
         </button>
@@ -53,17 +54,41 @@ export function AddToCartButton({ item, inStock = true, size = "default", classN
       <button
         type="button"
         onClick={() => cart.add(item)}
-        className={cn("w-full rounded-xl bg-primary px-4 font-semibold text-primary-foreground active:bg-primary/85", height, className)}
+        className={cn(
+          "flex w-full items-center justify-center gap-1 rounded-xl bg-primary font-semibold text-primary-foreground active:bg-primary/85",
+          sm ? "px-1" : "px-4",
+          height,
+          className,
+        )}
       >
-        Add to cart
+        {sm ? (
+          <>
+            <Plus className="size-4" aria-hidden /> Add
+          </>
+        ) : (
+          "Add to cart"
+        )}
       </button>
     );
   }
 
-  return <QtyStepper id={item.id} name={item.name} qty={line.qty} className={cn(height, className)} />;
+  return <QtyStepper id={item.id} name={item.name} qty={line.qty} size={size} className={className} />;
 }
 
-export function QtyStepper({ id, name, qty, className }: { id: string; name: string; qty: number; className?: string }) {
+export function QtyStepper({
+  id,
+  name,
+  qty,
+  size = "default",
+  className,
+}: {
+  id: string;
+  name: string;
+  qty: number;
+  size?: "sm" | "default" | "lg";
+  className?: string;
+}) {
+  const sm = size === "sm";
   const line = useCart().find((l) => l.id === id);
   const rule = line ? ruleOf(line) : null;
   const step = rule?.step ?? 1;
@@ -72,7 +97,8 @@ export function QtyStepper({ id, name, qty, className }: { id: string; name: str
   return (
     <div
       className={cn(
-        "flex h-12 w-full items-center justify-between overflow-hidden rounded-xl border-2 border-primary bg-background",
+        "flex w-full items-center justify-between overflow-hidden rounded-xl border-2 border-primary bg-background",
+        size === "lg" ? "h-14" : sm ? "h-10" : "h-12",
         className,
       )}
     >
@@ -80,11 +106,11 @@ export function QtyStepper({ id, name, qty, className }: { id: string; name: str
         type="button"
         onClick={() => cart.setQty(id, qty - step)}
         aria-label={atMin ? `Remove ${name}` : `Less ${name}`}
-        className="flex h-full w-14 items-center justify-center text-primary active:bg-primary/10"
+        className={cn("flex h-full shrink-0 items-center justify-center text-primary active:bg-primary/10", sm ? "w-9" : "w-14")}
       >
-        <Minus className="size-6" />
+        <Minus className={sm ? "size-5" : "size-6"} />
       </button>
-      <span className="text-lg font-bold tabular-nums" aria-live="polite">
+      <span className={cn("min-w-0 truncate font-bold tabular-nums", sm ? "text-base" : "text-lg")} aria-live="polite">
         {formatQty(qty, rule?.unitName && rule.decimal ? rule.unitName : undefined)}
       </span>
       <button
@@ -92,9 +118,12 @@ export function QtyStepper({ id, name, qty, className }: { id: string; name: str
         onClick={() => cart.setQty(id, qty + step)}
         disabled={atMax}
         aria-label={`More ${name}`}
-        className="flex h-full w-14 items-center justify-center text-primary active:bg-primary/10 disabled:opacity-40"
+        className={cn(
+          "flex h-full shrink-0 items-center justify-center text-primary active:bg-primary/10 disabled:opacity-40",
+          sm ? "w-9" : "w-14",
+        )}
       >
-        <Plus className="size-6" />
+        <Plus className={sm ? "size-5" : "size-6"} />
       </button>
     </div>
   );

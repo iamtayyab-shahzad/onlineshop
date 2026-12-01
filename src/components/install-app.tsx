@@ -80,7 +80,7 @@ export function InstallApp({ place }: { place: Place }) {
       <div role="status" className="flex items-center gap-3 rounded-2xl bg-secondary p-4">
         <CircleCheck className="size-8 shrink-0 text-primary" aria-hidden />
         <p className="text-base">
-          <strong>App installed.</strong> Find <strong>Grocery</strong> on your home screen.
+          <strong>App installed.</strong> Find <strong>Online Karyana</strong> on your home screen.
         </p>
       </div>
     );
@@ -245,7 +245,7 @@ function DialogBody({ mode, declined, waitedLong }: { mode: string; declined: bo
         <>
           <Header icon={<CircleCheck className="size-7" aria-hidden />} title="App installed" />
           <p className="mt-2 text-center text-base">
-            Find <strong>Grocery</strong> on your home screen and open it from there next time.
+            Find <strong>Online Karyana</strong> on your home screen and open it from there next time.
           </p>
         </>
       );
@@ -278,7 +278,7 @@ function DialogBody({ mode, declined, waitedLong }: { mode: string; declined: bo
             <div className="mt-4 rounded-lg bg-notice p-3 text-sm text-notice-foreground">
               <p className="font-semibold">Still waiting?</p>
               <p className="mt-1">
-                The app may already be on your phone: look for <strong>Grocery</strong> on your home screen. If not,
+                The app may already be on your phone: look for <strong>Online Karyana</strong> on your home screen. If not,
                 your browser can still install it from its menu: tap
                 <Key>
                   <EllipsisVertical className="size-4" aria-label="three dots" />
@@ -401,7 +401,7 @@ function ApkGuide() {
         </Step>
         <Step n={4}>
           Tap <Key>Install</Key>
-          <PhoneMessage title="Grocery" text="Do you want to install this app?" buttons={["Cancel", "Install"]} tap="Install" />
+          <PhoneMessage title="Online Karyana" text="Do you want to install this app?" buttons={["Cancel", "Install"]} tap="Install" />
         </Step>
         <Step n={5}>
           If <strong>Google Play Protect</strong> shows a warning: tap <Key>More details</Key>, then{" "}
@@ -409,11 +409,11 @@ function ApkGuide() {
           <PhoneMessage title="Google Play Protect" text="This app may be harmful." buttons={["OK", "More details"]} tap="More details" />
         </Step>
         <Step n={6}>
-          Tap <Key>Open</Key>. <strong>Grocery</strong> is now on your home screen, like any other app.
+          Tap <Key>Open</Key>. <strong>Online Karyana</strong> is now on your home screen, like any other app.
         </Step>
       </ol>
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        Already have our app? Open <strong>Grocery</strong> from your home screen.
+        Already have our app? Open <strong>Online Karyana</strong> from your home screen.
       </p>
     </>
   );

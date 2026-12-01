@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MapLink } from "@/components/map-link";
 import Link from "next/link";
 import { adminDb } from "@/lib/auth";
 import { ActionForm } from "@/components/admin/action-form";
@@ -21,7 +22,7 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
   const { data } = await supabase
     .from("voice_orders")
     .select(
-      "id, audio_path, photo_paths, duration_seconds, customer_note, admin_note, status, created_at, alerted_at, alert_error, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark), orders(id, order_number)",
+      "id, audio_path, photo_paths, duration_seconds, customer_note, admin_note, status, created_at, alerted_at, alert_error, profiles(full_name, phone), addresses(recipient_name, phone, address_line, area, landmark, latitude, longitude), orders(id, order_number)",
     )
     .eq("status", tab)
     .order("created_at", { ascending: tab === "new" })
@@ -78,6 +79,7 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
                 {a.landmark ? ` (near ${a.landmark})` : ""}
               </p>
             )}
+            {a && <MapLink lat={a.latitude} lng={a.longitude} className="mt-1" />}
             {v.customer_note && <p className="mt-1 rounded-lg bg-amber-50 p-2 text-sm">Note: {v.customer_note}</p>}
             <VoiceOrderMedia
               audioPath={v.audio_path}

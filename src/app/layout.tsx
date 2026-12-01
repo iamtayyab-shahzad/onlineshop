@@ -2,10 +2,11 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Grocery Shop", template: "%s · Grocery Shop" },
+  metadataBase: new URL("https://www.onlinekaryana.store"),
+  title: { default: "Online Karyana", template: "%s · Online Karyana" },
   description: "Order your monthly groceries online. Delivered to your door.",
-  applicationName: "Grocery Shop",
-  appleWebApp: { capable: true, title: "Grocery", statusBarStyle: "default" },
+  applicationName: "Online Karyana",
+  appleWebApp: { capable: true, title: "Online Karyana", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

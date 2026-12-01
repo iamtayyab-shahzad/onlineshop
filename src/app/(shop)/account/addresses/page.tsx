@@ -51,6 +51,9 @@ async function AddressList() {
                 {a.address_line}, {a.area}
               </p>
               {a.landmark && <p className="text-muted-foreground">Near: {a.landmark}</p>}
+              <p className={a.latitude != null ? "text-sm font-medium text-primary" : "text-sm text-muted-foreground"}>
+                {a.latitude != null ? "📍 Map location saved" : "No map location yet. Tap Edit to add it."}
+              </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">

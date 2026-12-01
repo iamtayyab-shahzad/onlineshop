@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
 import type { Address } from "@/lib/account";
+import { LocationPicker } from "@/components/location-picker";
 import { saveAddress } from "../actions";
 
 export function AddressForm({
@@ -85,6 +86,13 @@ export function AddressForm({
         maxLength={150}
         placeholder="e.g. Near Al-Noor Mosque"
         defaultValue={address?.landmark ?? ""}
+      />
+      <LocationPicker
+        initial={
+          address?.latitude != null && address.longitude != null
+            ? { lat: address.latitude, lng: address.longitude, acc: address.location_accuracy_m }
+            : null
+        }
       />
       {!address?.is_default && (
         <label className="flex min-h-12 items-center gap-3 text-base">

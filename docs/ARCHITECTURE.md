@@ -184,7 +184,7 @@ Each stage is small, complete and testable.
 
 ## 8. Decisions / information needed from the owner
 
-1. **Store name & branding.** The app currently says "Grocery Shop".
+1. **Store name & branding.** The app is called "Online Karyana" (www.onlinekaryana.store).
 2. **Real data:**
    - products, units and both prices;
    - delivery fee and minimum order;

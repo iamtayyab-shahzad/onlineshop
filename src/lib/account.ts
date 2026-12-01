@@ -16,9 +16,13 @@ export type Address = {
   address_line: string;
   landmark: string | null;
   is_default: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  location_accuracy_m: number | null;
 };
 
-const ADDRESS_COLUMNS = "id, label, recipient_name, phone, area, address_line, landmark, is_default";
+const ADDRESS_COLUMNS =
+  "id, label, recipient_name, phone, area, address_line, landmark, is_default, latitude, longitude, location_accuracy_m";
 
 export async function getMyAddresses(userId: string): Promise<Address[]> {
   const supabase = await createClient();

@@ -1,12 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function ProductGridSkeleton({ count = 6 }: { count?: number }) {
+export function ProductGridSkeleton({ count = 9 }: { count?: number }) {
   return (
     <div aria-busy="true" aria-label="Loading">
       <Skeleton className="mb-4 h-8 w-48" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
         {Array.from({ length: count }, (_, i) => (
-          <Skeleton key={i} className="h-72 rounded-2xl" />
+          <Skeleton key={i} className="h-60 rounded-xl" />
         ))}
       </div>
     </div>

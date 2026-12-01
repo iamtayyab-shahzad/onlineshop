@@ -1,4 +1,5 @@
 import "server-only";
+import { mapsUrl } from "@/lib/maps";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { formatPrice } from "@/lib/format";
@@ -38,6 +39,8 @@ type AdminPayload = {
   area: string;
   address: string;
   landmark: string | null;
+  lat?: number | null;
+  lng?: number | null;
   note: string | null;
   payment_method: PaymentMethod;
   subtotal: number;
@@ -71,6 +74,7 @@ function adminMessage(p: AdminPayload): string {
     `📞 ${p.customer_phone}`,
     `📍 ${p.address}, ${p.area}`,
     p.landmark ? `Near ${p.landmark}` : false,
+    mapsUrl(p.lat, p.lng) ? `🗺️ Map: ${mapsUrl(p.lat, p.lng)}` : false,
     p.note ? `📝 Note: ${p.note}` : false,
     "",
     "Items",

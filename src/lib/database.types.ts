@@ -23,6 +23,9 @@ export type Database = {
           is_default: boolean
           label: string
           landmark: string | null
+          latitude: number | null
+          location_accuracy_m: number | null
+          longitude: number | null
           phone: string
           recipient_name: string
           updated_at: string
@@ -36,6 +39,9 @@ export type Database = {
           is_default?: boolean
           label?: string
           landmark?: string | null
+          latitude?: number | null
+          location_accuracy_m?: number | null
+          longitude?: number | null
           phone: string
           recipient_name: string
           updated_at?: string
@@ -49,6 +55,9 @@ export type Database = {
           is_default?: boolean
           label?: string
           landmark?: string | null
+          latitude?: number | null
+          location_accuracy_m?: number | null
+          longitude?: number | null
           phone?: string
           recipient_name?: string
           updated_at?: string
@@ -347,6 +356,8 @@ export type Database = {
           delivery_area: string
           delivery_fee: number
           delivery_landmark: string | null
+          delivery_lat: number | null
+          delivery_lng: number | null
           delivery_name: string
           delivery_phone: string
           discount: number
@@ -369,6 +380,8 @@ export type Database = {
           delivery_area: string
           delivery_fee?: number
           delivery_landmark?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
           delivery_name: string
           delivery_phone: string
           discount?: number
@@ -391,6 +404,8 @@ export type Database = {
           delivery_area?: string
           delivery_fee?: number
           delivery_landmark?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
           delivery_name?: string
           delivery_phone?: string
           discount?: number

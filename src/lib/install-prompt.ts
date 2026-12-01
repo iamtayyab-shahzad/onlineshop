@@ -33,7 +33,7 @@ export type InstallMode =
 const DISMISS_KEY = "install-banner-dismissed-until";
 const DISMISS_DAYS = 14;
 
-/** Android app file offered when Chrome never offers the install, e.g. "/download/grocery.apk". Empty: off. */
+/** Android app file offered when Chrome never offers the install, e.g. "/download/online-karyana.apk". Empty: off. */
 export const ANDROID_APK_URL = process.env.NEXT_PUBLIC_ANDROID_APK_URL ?? "";
 /** How long Chrome gets to offer its own install before the app file is offered instead. */
 const APK_AFTER_MS = 15_000;

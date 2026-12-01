@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MapLink } from "@/components/map-link";
 import { notFound } from "next/navigation";
 import { adminDb } from "@/lib/auth";
 import { ActionForm, CopyButton } from "@/components/admin/action-form";
@@ -156,6 +157,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               {o.delivery_address}, {o.delivery_area}
             </p>
             {o.delivery_landmark && <p className="text-sm text-muted-foreground">Near {o.delivery_landmark}</p>}
+            <MapLink lat={o.delivery_lat} lng={o.delivery_lng} className="mt-2" />
             {o.customer_note && (
               <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Note: {o.customer_note}</p>
             )}

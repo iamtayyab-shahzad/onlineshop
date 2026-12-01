@@ -19,7 +19,7 @@ export async function saveStoreSettings(_p: ActionState, fd: FormData): Promise<
   const { error } = await supabase
     .from("store_settings")
     .update({
-      store_name: text(fd, "store_name", 80) ?? "Grocery",
+      store_name: text(fd, "store_name", 80) ?? "Online Karyana",
       support_phone: text(fd, "support_phone", 20),
       support_whatsapp: text(fd, "support_whatsapp", 20),
       delivery_fee: fee,

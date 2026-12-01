@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MapLink } from "@/components/map-link";
 import Link from "next/link";
 import { adminDb } from "@/lib/auth";
 import { AdminTitle, Card, Empty, PayBadge } from "@/components/admin/admin-ui";
@@ -15,7 +16,7 @@ export default async function InProgressPage() {
   const { data } = await supabase
     .from("orders")
     .select(
-      `id, order_number, created_at, delivery_name, delivery_phone, delivery_address, delivery_area, delivery_landmark,
+      `id, order_number, created_at, delivery_name, delivery_phone, delivery_address, delivery_area, delivery_landmark, delivery_lat, delivery_lng,
        total, discount, payment_method, payment_status,
        order_items(id, product_name, quantity, unit_label, unit_name)`,
     )
@@ -68,6 +69,7 @@ export default async function InProgressPage() {
                 Call {o.delivery_phone}
               </a>
               <span>· {PAYMENT_LABEL[o.payment_method]}</span>
+              <MapLink lat={o.delivery_lat} lng={o.delivery_lng} label="Map" className="h-8" />
               <PayBadge status={o.payment_status} />
             </div>
             <ul className="mt-2 list-inside list-disc text-sm text-muted-foreground">

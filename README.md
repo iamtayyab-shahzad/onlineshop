@@ -1,4 +1,4 @@
-# Grocery Shop
+# Online Karyana
 
 A simple, mobile-first grocery ordering app for non-tech-savvy customers.
 Customers browse, add to cart and order. The admin forwards each order to the
@@ -50,6 +50,7 @@ All schema changes are kept as SQL files in [`supabase/migrations`](supabase/mig
 12. `20261127090000_size_own_photos.sql` – one-time fix: sizes that already have their own photo show it instead of the main product's photo
 13. `20261130090000_phone_verification.sql` – customers prove their number with a WhatsApp code before they can order, "Forgot password" by WhatsApp code, and admin tools to mark a number checked or set a temporary password
 14. `20261201090000_flavours_and_photo_orders.sql` – product flavours (same price, own photo) and orders by photo (up to 3 photos, with or without a voice message)
+15. `20261202090000_location_and_name.sql` – exact delivery location on addresses (Google Maps link on orders and WhatsApp alerts) and the new shop name, Online Karyana
 
 **Required Supabase setting (Stage 2):** in Authentication → Sign In / Providers → Email, turn **"Confirm email" OFF**.
 Customers sign in with their mobile number and password, and there is no email to confirm.
@@ -150,7 +151,7 @@ On a phone, or with your browser's phone view (F12, then the device toolbar):
    - **Android Chrome:** one tap opens Chrome's own install box. Chrome only allows this after the customer has tapped the site and spent about 30 seconds on it. If **Install App** is tapped before then, a "Getting the app ready…" box opens and shows **Install now** as soon as Chrome allows it.
    - **iPhone:** **Install App** opens a guide: tap Share, then *Add to Home Screen*. Apple allows no install button.
    - **In-app browsers and Firefox** (Facebook, Instagram): the box explains that this browser can't install apps and offers **Open in Chrome** (on iPhone: open in Safari).
-   - **Android phones where Chrome never offers the install** (some launchers block home-screen icons): when `NEXT_PUBLIC_ANDROID_APK_URL` is set (e.g. `/download/grocery.apk`, file in `public/download/`), the box switches after 15 seconds to **Download our app**, with pictures of each Android safety message and the button to tap. If Chrome offers the install later, it switches back to the one-tap install. Leave the setting empty to keep this off.
+   - **Android phones where Chrome never offers the install** (some launchers block home-screen icons): when `NEXT_PUBLIC_ANDROID_APK_URL` is set (e.g. `/download/online-karyana.apk`, file in `public/download/`), the box switches after 15 seconds to **Download our app**, with pictures of each Android safety message and the button to tap. If Chrome offers the install later, it switches back to the one-tap install. Leave the setting empty to keep this off.
    - "App installed" shows only after the browser confirms the install. After that the button disappears, and it never shows inside the installed app.
    - The home-page card can be closed for 14 days. The header button stays.
 

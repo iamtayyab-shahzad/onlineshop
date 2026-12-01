@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { formatDate } from "@/lib/orders";
+import { mapsUrl } from "@/lib/maps";
 import { normalizeWhatsapp, sendWhatsapp, sendWhatsappAudio, sendWhatsappImage, wahaConfigured } from "@/lib/waha";
 import type { NotifyOutcome } from "@/lib/order-notify";
 
@@ -19,6 +20,8 @@ type Payload = {
   area: string | null;
   address: string | null;
   landmark: string | null;
+  lat?: number | null;
+  lng?: number | null;
   note: string | null;
   seconds: number | null;
   audio_path: string | null;
@@ -90,6 +93,7 @@ function message(p: Payload): string {
     `👤 ${p.customer_name || "Customer"}`,
     p.customer_phone ? `📞 ${p.customer_phone}` : null,
     where ? `📍 ${where}${p.landmark ? ` (near ${p.landmark})` : ""}` : null,
+    mapsUrl(p.lat, p.lng) ? `🗺️ Map: ${mapsUrl(p.lat, p.lng)}` : null,
     p.note ? `📝 Note: ${p.note}` : null,
     "",
     `${p.audio_path ? "🎧" : "📷"} ${follows ? `${follows[0].toUpperCase()}${follows.slice(1)} follow` : "Details follow"} in the next messages. If something does not arrive, open the admin panel → Voice & photo orders.`,

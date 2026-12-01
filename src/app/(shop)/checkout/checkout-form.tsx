@@ -126,6 +126,7 @@ export function CheckoutForm({
                 {a.address_line}, {a.area}
               </span>
               {a.landmark && <span className="block text-muted-foreground">Near: {a.landmark}</span>}
+              {a.latitude != null && <span className="block text-sm font-medium text-primary">📍 Map location saved</span>}
             </span>
           </label>
         ))}

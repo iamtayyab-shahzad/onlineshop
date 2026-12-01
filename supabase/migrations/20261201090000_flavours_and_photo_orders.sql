@@ -6,14 +6,16 @@
 -- and reports need no change: each flavour is its own product with a name like "Tang (Orange)".
 
 alter table public.products
-  add column flavour text,
-  add column flavour_urdu text;
+  add column if not exists flavour text,
+  add column if not exists flavour_urdu text;
 
+alter table public.products drop constraint if exists products_flavour_len;
+alter table public.products drop constraint if exists products_flavour_urdu_len;
 alter table public.products
   add constraint products_flavour_len check (flavour is null or char_length(flavour) between 1 and 40),
   add constraint products_flavour_urdu_len check (flavour_urdu is null or char_length(flavour_urdu) <= 40);
 
-create unique index products_flavour_unique on public.products (variant_of, lower(flavour))
+create unique index if not exists products_flavour_unique on public.products (variant_of, lower(flavour))
   where flavour is not null;
 
 -- Keeps a flavour in step with its main product.
@@ -41,7 +43,8 @@ begin
     return new;
   end if;
 
-  new.name := m.name || ' (' || new.flavour || ')';
+  -- Names may be at most 120 characters: shorten the main name if the flavour would push it over.
+  new.name := left(m.name, 120 - char_length(new.flavour) - 3) || ' (' || new.flavour || ')';
   new.name_urdu := case
     when m.name_urdu is null then null
     else m.name_urdu || coalesce(' (' || new.flavour_urdu || ')', '')
@@ -63,6 +66,7 @@ end;
 $$;
 revoke execute on function private.sync_flavour_from_main() from public, anon, authenticated;
 
+drop trigger if exists products_sync_flavour on public.products;
 create trigger products_sync_flavour
   before insert or update on public.products
   for each row execute function private.sync_flavour_from_main();
@@ -78,6 +82,7 @@ end;
 $$;
 revoke execute on function private.push_main_to_flavours() from public, anon, authenticated;
 
+drop trigger if exists products_push_to_flavours on public.products;
 create trigger products_push_to_flavours
   after update on public.products
   for each row
@@ -102,6 +107,7 @@ end;
 $$;
 revoke execute on function private.copy_cost_to_new_flavour() from public, anon, authenticated;
 
+drop trigger if exists products_flavour_cost on public.products;
 create trigger products_flavour_cost
   after insert on public.products
   for each row when (new.flavour is not null and new.variant_of is not null)
@@ -119,6 +125,7 @@ end;
 $$;
 revoke execute on function private.push_cost_to_flavours() from public, anon, authenticated;
 
+drop trigger if exists product_costs_push_to_flavours on public.product_costs;
 create trigger product_costs_push_to_flavours
   after insert or update of supplier_price on public.product_costs
   for each row execute function private.push_cost_to_flavours();
@@ -128,8 +135,10 @@ create trigger product_costs_push_to_flavours
 alter table public.voice_orders alter column audio_path drop not null;
 
 alter table public.voice_orders
-  add column photo_paths text[] not null default '{}';
+  add column if not exists photo_paths text[] not null default '{}';
 
+alter table public.voice_orders drop constraint if exists voice_orders_photo_count;
+alter table public.voice_orders drop constraint if exists voice_orders_has_content;
 alter table public.voice_orders
   add constraint voice_orders_photo_count check (cardinality(photo_paths) <= 3),
   add constraint voice_orders_has_content check (audio_path is not null or cardinality(photo_paths) > 0);
@@ -154,6 +163,7 @@ end;
 $$;
 revoke execute on function private.check_voice_order_files() from public, anon, authenticated;
 
+drop trigger if exists voice_orders_check_files on public.voice_orders;
 create trigger voice_orders_check_files
   before insert on public.voice_orders
   for each row execute function private.check_voice_order_files();
