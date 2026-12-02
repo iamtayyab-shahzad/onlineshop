@@ -6,7 +6,11 @@ import { formatPrice } from "@/lib/format";
 import { PageTitle } from "@/components/page-title";
 import { InstallApp } from "@/components/install-app";
 
-export const metadata: Metadata = { title: "Help & contact" };
+export const metadata: Metadata = {
+  title: "Help & contact",
+  description: "How to order from Online Karyana, delivery area, payment options, opening hours and how to contact us.",
+  alternates: { canonical: "/help" },
+};
 
 function telHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;

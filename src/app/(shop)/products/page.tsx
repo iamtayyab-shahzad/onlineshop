@@ -3,7 +3,11 @@ import { getAllProducts, getCategories, type ProductWithSizes } from "@/lib/cata
 import { ProductGrid } from "@/components/product-card";
 import { PageTitle } from "@/components/page-title";
 
-export const metadata: Metadata = { title: "All products" };
+export const metadata: Metadata = {
+  title: "All products: groceries with home delivery",
+  description: "Browse every grocery item at Online Karyana: rice, flour, oil, tea, spices and more. Home delivery in Musa Khel.",
+  alternates: { canonical: "/products" },
+};
 
 /** Every product in the shop, grouped by category, with a row of category buttons to jump down the list. */
 export default async function AllProductsPage() {

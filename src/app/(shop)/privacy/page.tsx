@@ -7,6 +7,7 @@ import { getStoreSettings } from "@/lib/catalog";
 export const metadata: Metadata = {
   title: "Privacy policy",
   description: "What personal information Online Karyana collects, why, and how you can delete it.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

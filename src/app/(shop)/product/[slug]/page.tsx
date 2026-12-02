@@ -12,6 +12,8 @@ import { FlavourPicker } from "@/components/flavour-picker";
 import { PageTitle } from "@/components/page-title";
 import { BlockSkeleton } from "@/components/skeletons";
 import Link from "next/link";
+import { JsonLd } from "@/components/json-ld";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export async function generateStaticParams() {
   const slugs = await getAllProductSlugs();
@@ -20,7 +22,24 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
-  return { title: product ? `${product.name} (${product.unit_label})` : "Product" };
+  if (!product) return { title: "Product", robots: { index: false } };
+  const title = `${product.name} (${product.unit_label}) price ${formatPrice(product.selling_price)}`;
+  const description = (
+    product.description?.trim() ||
+    `Buy ${product.name} (${product.unit_label}) for ${formatPrice(product.selling_price)} from Online Karyana. Home delivery in Musa Khel and the surrounding wandas.`
+  ).slice(0, 200);
+  return {
+    title,
+    description,
+    alternates: { canonical: `/product/${product.slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `/product/${product.slug}`,
+      ...(product.image_url ? { images: [{ url: product.image_url, alt: product.name }] } : {}),
+    },
+    twitter: { card: product.image_url ? "summary_large_image" : "summary", title, description },
+  };
 }
 
 export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
@@ -41,6 +60,40 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
   return (
     <article className="flex flex-col gap-4">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Product",
+              name: product.name,
+              description: product.description ?? `${product.name} (${product.unit_label})`,
+              ...(product.image_url ? { image: [product.image_url] } : {}),
+              ...(category ? { category: category.name } : {}),
+              sku: product.slug,
+              offers: {
+                "@type": "Offer",
+                url: `${SITE_URL}/product/${product.slug}`,
+                priceCurrency: "PKR",
+                price: product.selling_price,
+                availability: product.in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                itemCondition: "https://schema.org/NewCondition",
+                seller: { "@type": "Organization", name: SITE_NAME },
+              },
+            },
+            {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+                ...(category
+                  ? [{ "@type": "ListItem", position: 2, name: category.name, item: `${SITE_URL}/category/${category.slug}` }]
+                  : []),
+                { "@type": "ListItem", position: category ? 3 : 2, name: product.name },
+              ],
+            },
+          ],
+        }}
+      />
       <PageTitle
         title={product.name}
         subtitle={product.name_urdu}

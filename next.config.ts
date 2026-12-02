@@ -26,6 +26,15 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        // Private and utility pages: never shown in Google, even if someone links to them.
+        source: "/:page(account|cart|checkout|login|signup|forgot-password|verify-phone|delete-account|search|voice-order|photo-order|admin|api)/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/:page(account|cart|checkout|login|signup|forgot-password|verify-phone|delete-account|search|voice-order|photo-order|admin|api)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
         source: "/sw.js",
         headers: [
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },

@@ -4,6 +4,15 @@ import { getAllProducts, getCategories, getFeaturedProducts } from "@/lib/catalo
 import { SearchBox } from "@/components/search-box";
 import { ProductGrid } from "@/components/product-card";
 import { InstallApp } from "@/components/install-app";
+import { JsonLd } from "@/components/json-ld";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: { absolute: `${SITE_NAME} | ${SITE_TAGLINE}` },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+};
 
 /** How many items of the full list the home page shows before "See all products". */
 const HOME_ALL_COUNT = 20;
@@ -13,6 +22,39 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "GroceryStore",
+              "@id": `${SITE_URL}/#store`,
+              name: SITE_NAME,
+              url: SITE_URL,
+              image: `${SITE_URL}/icon-512.png`,
+              logo: `${SITE_URL}/icon-512.png`,
+              description: SITE_DESCRIPTION,
+              areaServed: { "@type": "Place", name: "Musa Khel and surrounding wandas, Pakistan" },
+              address: { "@type": "PostalAddress", addressLocality: "Musa Khel", addressCountry: "PK" },
+              currenciesAccepted: "PKR",
+              paymentAccepted: "Cash on delivery, JazzCash, Easypaisa, bank transfer",
+            },
+            {
+              "@type": "WebSite",
+              "@id": `${SITE_URL}/#website`,
+              url: SITE_URL,
+              name: SITE_NAME,
+              inLanguage: "en",
+              publisher: { "@id": `${SITE_URL}/#store` },
+              potentialAction: {
+                "@type": "SearchAction",
+                target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+                "query-input": "required name=search_term_string",
+              },
+            },
+          ],
+        }}
+      />
       <SearchBox />
 
       <div className="grid grid-cols-2 gap-3">
