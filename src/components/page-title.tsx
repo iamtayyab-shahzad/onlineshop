@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ChevronLeft, House } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 
 export function PageTitle({
   title,
@@ -15,7 +15,7 @@ export function PageTitle({
   return (
     <div className="mb-4">
       {backHref && (
-        <Link
+        <BackLink
           href={backHref}
           className="mb-3 inline-flex h-11 items-center gap-2 rounded-full border bg-card py-1 pr-4 pl-1 text-base font-semibold text-foreground shadow-sm transition-colors hover:border-primary/50 active:scale-[0.98] active:bg-secondary"
         >
@@ -23,7 +23,7 @@ export function PageTitle({
             {backHref === "/" ? <House className="size-[1.1rem]" aria-hidden /> : <ChevronLeft className="size-5" aria-hidden />}
           </span>
           {backHref === "/" ? "Back to Home" : backLabel}
-        </Link>
+        </BackLink>
       )}
       <h1 className="text-2xl font-bold">{title}</h1>
       {subtitle && (
