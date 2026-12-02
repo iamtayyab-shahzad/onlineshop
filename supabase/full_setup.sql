@@ -56,7 +56,7 @@ create trigger on_auth_user_created after insert on auth.users
 -- Store settings (public, customer-safe values only)
 create table public.store_settings (
   id boolean primary key default true check (id),
-  store_name text not null default 'Grocery Shop',
+  store_name text not null default 'Online Karyana',
   delivery_fee numeric(10,2) not null default 0 check (delivery_fee >= 0),
   min_order_amount numeric(10,2) not null default 0 check (min_order_amount >= 0),
   support_phone text,
@@ -398,7 +398,7 @@ create policy "private_uploads_select" on storage.objects for select to authenti
 -- ===== 20261118174124_seed_sample_catalog.sql =====
 -- SAMPLE DATA: replace prices, phone numbers and shop details with real values before launch.
 insert into public.store_settings (id, store_name, delivery_fee, min_order_amount, support_phone, support_whatsapp, delivery_areas, delivery_hours)
-values (true, 'Grocery Shop', 150, 1000, '0300-0000000', '0300-0000000', 'Local area (to be confirmed)', '10:00 AM – 9:00 PM, every day');
+values (true, 'Online Karyana', 150, 1000, '0300-0000000', '0300-0000000', 'Local area (to be confirmed)', '10:00 AM – 9:00 PM, every day');
 
 insert into public.shops (name, whatsapp_phone, address, is_default)
 values ('Partner Shop', '0300-0000000', 'To be confirmed', true);
@@ -2672,10 +2672,10 @@ create policy "product_categories_read" on public.product_categories for select 
   using (true);
 drop policy if exists "product_categories_admin_insert" on public.product_categories;
 create policy "product_categories_admin_insert" on public.product_categories for insert to authenticated
-  with check ((select public.is_admin()));
+  with check ((select private.is_admin()));
 drop policy if exists "product_categories_admin_delete" on public.product_categories;
 create policy "product_categories_admin_delete" on public.product_categories for delete to authenticated
-  using ((select public.is_admin()));
+  using ((select private.is_admin()));
 
 grant select on public.product_categories to anon, authenticated;
 grant insert, delete on public.product_categories to authenticated;

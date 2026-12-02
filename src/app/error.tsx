@@ -1,10 +1,16 @@
 "use client";
 
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+import { useEffect } from "react";
+
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    console.error("[page error]", error.digest ?? "", error.message);
+  }, [error]);
+
   return (
     <div className="rounded-2xl bg-muted p-8 text-center">
       <h1 className="text-2xl font-bold">Something went wrong</h1>
-      <p className="mt-2 text-lg text-muted-foreground">Please check your internet connection and try again.</p>
+      <p className="mt-2 text-lg text-muted-foreground">Please try again. If it keeps happening, call us and we will help.</p>
       <button
         type="button"
         onClick={reset}

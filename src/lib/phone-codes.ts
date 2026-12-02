@@ -4,7 +4,6 @@ import { after } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/catalog";
-import { formatPkMobile } from "@/lib/phone";
 import { normalizeWhatsapp, sendWhatsapp, wahaConfigured } from "@/lib/waha";
 
 /**
@@ -94,10 +93,4 @@ export async function issueVerifyCode(supabase: Db, opts: { background?: boolean
     return { ok: false, error: "The WhatsApp message could not be sent. Wait 1 minute and press “Send code again”." };
   }
   return { ok: true, to: result.to };
-}
-
-/** "923001234567" → "0300 1234567" for messages on screen. */
-export function showNumber(digits: string | null | undefined): string {
-  if (!digits) return "";
-  return formatPkMobile(digits.startsWith("92") ? `0${digits.slice(2)}` : digits);
 }

@@ -21,10 +21,10 @@ create policy "product_categories_read" on public.product_categories for select 
   using (true);
 drop policy if exists "product_categories_admin_insert" on public.product_categories;
 create policy "product_categories_admin_insert" on public.product_categories for insert to authenticated
-  with check ((select public.is_admin()));
+  with check ((select private.is_admin()));
 drop policy if exists "product_categories_admin_delete" on public.product_categories;
 create policy "product_categories_admin_delete" on public.product_categories for delete to authenticated
-  using ((select public.is_admin()));
+  using ((select private.is_admin()));
 
 grant select on public.product_categories to anon, authenticated;
 grant insert, delete on public.product_categories to authenticated;
