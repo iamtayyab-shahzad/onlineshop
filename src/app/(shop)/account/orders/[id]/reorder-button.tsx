@@ -31,7 +31,11 @@ export function ReorderButton({ items }: { items: { id: string | null; qty: numb
         }
         router.push("/cart");
       } catch {
-        setMessage("No internet connection? Please try again.");
+        setMessage(
+          navigator.onLine
+            ? "Sorry, we could not add these items. Please try again. If it keeps happening, call us."
+            : "No internet connection. Please check it and try again.",
+        );
       }
     });
   }

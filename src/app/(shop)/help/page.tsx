@@ -31,7 +31,7 @@ export default async function HelpPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title="Help & contact" />
+      <PageTitle title="Help & contact" backHref="/" />
 
       <section aria-label="Contact" className="flex flex-col gap-3">
         {s.support_phone && (

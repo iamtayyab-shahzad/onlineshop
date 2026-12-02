@@ -39,6 +39,7 @@ async function Checkout({ searchParams }: { searchParams: PageProps<"/checkout">
       deliveryFee={settings.delivery_fee}
       minOrder={settings.min_order_amount}
       paymentMethods={availablePaymentMethods(pay)}
+      defaults={{ name: user.fullName, phone: user.phone ?? "" }}
     />
   );
 }

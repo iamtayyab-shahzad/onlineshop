@@ -12,7 +12,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="mx-auto max-w-md">
       <PageTitle title="Sign in" />
-      <p className="mb-4 text-base text-muted-foreground">Use the mobile number and password you signed up with.</p>
+      <p className="mb-3 text-base text-muted-foreground">Use the mobile number and password you signed up with.</p>
       <Suspense fallback={<BlockSkeleton />}>
         <LoginForm searchParams={searchParams} />
       </Suspense>

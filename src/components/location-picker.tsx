@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, LocateFixed, MapPin, RotateCw, Trash2 } from "lucide-react";
 import { LocationMap } from "@/components/location-map";
 
-type Loc = { lat: number; lng: number; acc: number | null };
+export type Loc = { lat: number; lng: number; acc: number | null };
 
 /** Stop listening once the phone is this sure (metres), or after this long. */
 const GOOD_ENOUGH_M = 25;
@@ -22,8 +22,22 @@ const ERRORS: Record<number, string> = {
  * "Use my current location" for an address: reads the phone's GPS (the customer must allow it once),
  * shows the spot on a map and lets them drag the pin to their door. Sends hidden fields with the form.
  */
-export function LocationPicker({ initial }: { initial: Loc | null }) {
+export function LocationPicker({
+  initial,
+  onChange,
+}: {
+  initial: Loc | null;
+  /** For forms that are not a <form> (the checkout): called whenever the pin changes. */
+  onChange?: (loc: Loc | null) => void;
+}) {
   const [loc, setLoc] = useState<Loc | null>(initial);
+  const report = useRef(onChange);
+  useEffect(() => {
+    report.current = onChange;
+  });
+  useEffect(() => {
+    report.current?.(loc);
+  }, [loc]);
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const watch = useRef<number | null>(null);

@@ -63,11 +63,11 @@ export function AddressForm({
         defaultValue={address?.phone ?? defaults.phone}
       />
       <Field
-        label="Area / sector"
+        label="Area / village"
         name="area"
         required
         maxLength={80}
-        placeholder="e.g. Gulshan-e-Iqbal Block 5"
+        placeholder="e.g. Musa Khel Bazar, or your wanda"
         defaultValue={address?.area}
       />
       <Field

@@ -37,6 +37,8 @@ export function Field({
           rows={rows ?? 3}
           maxLength={props.maxLength}
           defaultValue={props.defaultValue}
+          value={props.value as string | undefined}
+          onChange={props.onChange as React.ChangeEventHandler<HTMLTextAreaElement> | undefined}
           placeholder={props.placeholder}
           required={props.required}
           className={cn(inputClass, "py-3")}

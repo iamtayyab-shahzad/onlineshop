@@ -41,42 +41,63 @@ function readLocation(fd: FormData): { lat: number; lng: number; acc: number | n
   };
 }
 
-export async function saveAddress(_prev: FormState, formData: FormData): Promise<FormState> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/account/addresses");
+type AddressValues = {
+  label: string;
+  recipient_name: string;
+  phone: string;
+  area: string;
+  address_line: string;
+  landmark: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  location_accuracy_m: number | null;
+};
 
-  const id = String(formData.get("id") ?? "");
-  const next = safeNextPath(formData.get("next"), "/account/addresses");
+/** Reads and checks the address fields (the address page and the checkout both use this). */
+function readAddress(formData: FormData): { error: string } | { values: AddressValues } {
   const label = text(formData, "label", 30) || "Home";
   const recipient = text(formData, "recipient_name", 80);
   const phone = normalizePkMobile(String(formData.get("phone") ?? ""));
   const area = text(formData, "area", 80);
   const line = text(formData, "address_line", 300);
   const landmark = text(formData, "landmark", 150);
-  const makeDefault = formData.get("is_default") === "on";
 
   if (label.length > 30) return { error: "Label is too long." };
   if (recipient.length < 2 || recipient.length > 80) return { error: "Please enter the name of the person receiving the order." };
   if (!phone) return { error: "Please enter a valid mobile number, like 0300 1234567." };
-  if (area.length < 2 || area.length > 80) return { error: "Please enter your area or sector." };
+  if (area.length < 2 || area.length > 80) return { error: "Please enter your area or village." };
   if (line.length < 5 || line.length > 300) return { error: "Please enter your full address (house, street, block)." };
   if (landmark.length > 150) return { error: "Landmark is too long." };
   const location = readLocation(formData);
   if (location === "bad") return { error: "The map location looks wrong. Tap “Remove” under the map and try again." };
 
-  const supabase = await createClient();
-  const values = {
-    label,
-    recipient_name: recipient,
-    phone,
-    area,
-    address_line: line,
-    landmark: landmark || null,
-    latitude: location?.lat ?? null,
-    longitude: location?.lng ?? null,
-    location_accuracy_m: location?.acc ?? null,
+  return {
+    values: {
+      label,
+      recipient_name: recipient,
+      phone,
+      area,
+      address_line: line,
+      landmark: landmark || null,
+      latitude: location?.lat ?? null,
+      longitude: location?.lng ?? null,
+      location_accuracy_m: location?.acc ?? null,
+    },
   };
+}
 
+export async function saveAddress(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/account/addresses");
+
+  const id = String(formData.get("id") ?? "");
+  const next = safeNextPath(formData.get("next"), "/account/addresses");
+  const makeDefault = formData.get("is_default") === "on";
+  const parsed = readAddress(formData);
+  if ("error" in parsed) return { error: parsed.error };
+  const values = parsed.values;
+
+  const supabase = await createClient();
   let addressId = id;
   if (id) {
     if (!UUID.test(id)) return { error: "Address not found." };
@@ -89,25 +110,42 @@ export async function saveAddress(_prev: FormState, formData: FormData): Promise
       .maybeSingle();
     if (error || !data) return { error: "Could not save the address. Please try again." };
   } else {
-    const { count } = await supabase
-      .from("addresses")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id);
-    if ((count ?? 0) >= 10) return { error: "You can save up to 10 addresses. Please delete one first." };
-    const { data, error } = await supabase
-      .from("addresses")
-      .insert({ ...values, user_id: user.id, is_default: false })
-      .select("id")
-      .single();
-    if (error || !data) return { error: "Could not save the address. Please try again." };
-    addressId = data.id;
-    // The first address is always the default.
-    if (count === 0) await supabase.rpc("set_default_address", { p_address_id: addressId });
+    const created = await insertAddress(supabase, user.id, values);
+    if ("error" in created) return { error: created.error };
+    addressId = created.id;
   }
 
   if (makeDefault) await supabase.rpc("set_default_address", { p_address_id: addressId });
 
   redirect(next.includes("?") ? `${next}&address=${addressId}` : `${next}?address=${addressId}`);
+}
+
+async function insertAddress(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  values: AddressValues,
+): Promise<{ id: string } | { error: string }> {
+  const { count } = await supabase.from("addresses").select("id", { count: "exact", head: true }).eq("user_id", userId);
+  if ((count ?? 0) >= 10) return { error: "You can save up to 10 addresses. Please delete one first." };
+  const { data, error } = await supabase
+    .from("addresses")
+    .insert({ ...values, user_id: userId, is_default: false })
+    .select("id")
+    .single();
+  if (error || !data) return { error: "Could not save the address. Please try again." };
+  // The first address is always the default.
+  if (count === 0) await supabase.rpc("set_default_address", { p_address_id: data.id });
+  return { id: data.id };
+}
+
+/** Checkout: a customer who types a new delivery address right there. Saved to their addresses too. */
+export async function addAddressAtCheckout(formData: FormData): Promise<{ id: string } | { error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Please sign in again to place your order." };
+  const parsed = readAddress(formData);
+  if ("error" in parsed) return parsed;
+  const supabase = await createClient();
+  return insertAddress(supabase, user.id, parsed.values);
 }
 
 export async function deleteAddress(formData: FormData): Promise<void> {

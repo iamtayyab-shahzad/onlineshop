@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { Plus } from "lucide-react";
-import { FormError } from "@/components/form";
+import { MapPinPlus } from "lucide-react";
+import { addAddressAtCheckout } from "@/app/(shop)/account/actions";
+import { Field, FormError } from "@/components/form";
+import { LocationPicker, type Loc } from "@/components/location-picker";
 import type { Address } from "@/lib/account";
 import { cart, lineTotal, useCart } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/format";
@@ -26,6 +28,7 @@ export function CheckoutForm({
   deliveryFee,
   minOrder,
   paymentMethods,
+  defaults,
 }: {
   addresses: Address[];
   selectedAddressId: string | null;
@@ -33,11 +36,20 @@ export function CheckoutForm({
   minOrder: number;
   /** Only the methods the shop has set up (COD is always there). */
   paymentMethods: PaymentMethod[];
+  /** Name and number to pre-fill when the customer types a new address. */
+  defaults: { name: string; phone: string };
 }) {
   const router = useRouter();
   const lines = useCart();
   const ready = useSyncExternalStore(noop, () => true, () => false);
-  const [addressId, setAddressId] = useState(selectedAddressId);
+  // "new" = the customer is typing another address right here.
+  const [addressId, setAddressId] = useState<string>(selectedAddressId ?? "new");
+  const [nName, setNName] = useState(defaults.name);
+  const [nPhone, setNPhone] = useState(defaults.phone);
+  const [nArea, setNArea] = useState("");
+  const [nLine, setNLine] = useState("");
+  const [nLandmark, setNLandmark] = useState("");
+  const [nLoc, setNLoc] = useState<Loc | null>(null);
   const [payment, setPayment] = useState<PaymentMethod>("cod");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +58,8 @@ export function CheckoutForm({
   const [pending, startTransition] = useTransition();
   // One id per checkout attempt: pressing the button twice never makes two orders.
   const requestId = useRef<string | null>(null);
+  // An address typed here is saved once; pressing Place order again reuses it.
+  const created = useRef<{ key: string; id: string } | null>(null);
 
   if (!ready) return <div className="h-60 animate-pulse rounded-2xl bg-muted" aria-busy="true" />;
   if (done) return <p className="rounded-2xl bg-secondary p-6 text-center text-lg font-semibold">Order placed! Opening it…</p>;
@@ -70,16 +84,40 @@ export function CheckoutForm({
 
   function submit() {
     setError(null);
-    if (!addressId) {
-      setError("Please add a delivery address first.");
-      return;
-    }
+    setErrorCode(undefined);
     requestId.current ??= crypto.randomUUID();
     startTransition(async () => {
       try {
+        let useAddress = addressId;
+        if (addressId === "new") {
+          const key = JSON.stringify([nName, nPhone, nArea, nLine, nLandmark, nLoc]);
+          if (created.current?.key === key) {
+            useAddress = created.current.id;
+          } else {
+            const fd = new FormData();
+            fd.set("label", "Other");
+            fd.set("recipient_name", nName);
+            fd.set("phone", nPhone);
+            fd.set("area", nArea);
+            fd.set("address_line", nLine);
+            fd.set("landmark", nLandmark);
+            if (nLoc) {
+              fd.set("latitude", String(nLoc.lat));
+              fd.set("longitude", String(nLoc.lng));
+              fd.set("location_accuracy_m", nLoc.acc == null ? "" : String(nLoc.acc));
+            }
+            const added = await addAddressAtCheckout(fd);
+            if ("error" in added) {
+              setError(added.error);
+              return;
+            }
+            created.current = { key, id: added.id };
+            useAddress = added.id;
+          }
+        }
         const res = await placeOrder({
           items: lines.map((l) => (l.amount ? { id: l.id, amount: l.amount } : { id: l.id, qty: l.qty })),
-          addressId,
+          addressId: useAddress,
           paymentMethod: payment,
           note,
           requestId: requestId.current,
@@ -95,7 +133,11 @@ export function CheckoutForm({
           if (res.code && res.code !== "not_signed_in") requestId.current = null;
         }
       } catch {
-        setError("No internet connection? Please check and press Place order again.");
+        setError(
+          navigator.onLine
+            ? "Something went wrong. Please press Place order again. If it keeps happening, call us."
+            : "No internet connection. Please check it and press Place order again.",
+        );
       }
     });
   }
@@ -104,7 +146,7 @@ export function CheckoutForm({
     <div className="flex flex-col gap-6">
       <section aria-labelledby="h-address" className="flex flex-col gap-3">
         <h2 id="h-address" className="text-xl font-bold">
-          1. Delivery address
+          1. Where should we deliver?
         </h2>
         {addresses.map((a) => (
           <label
@@ -130,12 +172,77 @@ export function CheckoutForm({
             </span>
           </label>
         ))}
-        <Link
-          href="/account/addresses/new?next=%2Fcheckout"
-          className="flex h-12 items-center justify-center gap-2 rounded-xl border-2 text-base font-semibold"
-        >
-          <Plus className="size-5" /> {addresses.length ? "Add another address" : "Add delivery address"}
-        </Link>
+
+        {addresses.length > 0 && (
+          <label className="flex items-center gap-3 rounded-2xl border-2 border-dashed bg-card p-4 text-base font-semibold has-checked:border-solid has-checked:border-primary has-checked:bg-secondary">
+            <input
+              type="radio"
+              name="address"
+              checked={addressId === "new"}
+              onChange={() => setAddressId("new")}
+              className="size-5 accent-primary"
+            />
+            <MapPinPlus className="size-5 text-primary" aria-hidden />
+            Deliver to a different address
+          </label>
+        )}
+
+        {addressId === "new" && (
+          <div className="flex flex-col gap-4 rounded-2xl border-2 border-primary/40 bg-card p-4">
+            <Field
+              label="Area / village"
+              name="n-area"
+              required
+              maxLength={80}
+              autoComplete="off"
+              placeholder="e.g. Musa Khel Bazar, or your wanda"
+              value={nArea}
+              onChange={(e) => setNArea(e.target.value)}
+            />
+            <Field
+              label="House, street and full address"
+              name="n-line"
+              multiline
+              rows={3}
+              required
+              maxLength={300}
+              placeholder="e.g. House 12, near the main road"
+              value={nLine}
+              onChange={(e) => setNLine(e.target.value)}
+            />
+            <Field
+              label="Nearby landmark (optional)"
+              name="n-landmark"
+              maxLength={150}
+              placeholder="e.g. Near Al-Noor Mosque"
+              value={nLandmark}
+              onChange={(e) => setNLandmark(e.target.value)}
+            />
+            <LocationPicker initial={null} onChange={setNLoc} />
+            <Field
+              label="Receiver’s name"
+              name="n-name"
+              required
+              maxLength={80}
+              autoComplete="name"
+              value={nName}
+              onChange={(e) => setNName(e.target.value)}
+            />
+            <Field
+              label="Receiver’s mobile number"
+              name="n-phone"
+              type="tel"
+              inputMode="tel"
+              required
+              maxLength={20}
+              autoComplete="tel"
+              placeholder="0300 1234567"
+              value={nPhone}
+              onChange={(e) => setNPhone(e.target.value)}
+            />
+            <p className="text-sm text-muted-foreground">This address is also saved in My addresses for next time.</p>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="h-pay" className="flex flex-col gap-3">

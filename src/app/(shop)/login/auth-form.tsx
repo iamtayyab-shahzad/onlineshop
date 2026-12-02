@@ -22,6 +22,17 @@ export function AuthForm({
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="next" value={next} />
+      {mode === "signin" && !adminOnly && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3">
+          <p className="text-base font-semibold">New here?</p>
+          <Link
+            href={`/signup${nextQuery}`}
+            className="flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-base font-bold text-primary-foreground"
+          >
+            Create an account
+          </Link>
+        </div>
+      )}
       <FormError message={state?.error} />
 
       {mode === "signup" && (
@@ -84,17 +95,7 @@ export function AuthForm({
         </Link>
       )}
 
-      {adminOnly ? null : mode === "signin" ? (
-        <div className="flex flex-col gap-3 border-t pt-4 text-center">
-          <p className="text-base">New here?</p>
-          <Link
-            href={`/signup${nextQuery}`}
-            className="flex h-14 items-center justify-center rounded-xl border-2 text-lg font-semibold"
-          >
-            Create an account
-          </Link>
-        </div>
-      ) : (
+      {adminOnly || mode === "signin" ? null : (
         <p className="border-t pt-4 text-center text-base">
           Already have an account?{" "}
           <Link href={`/login${nextQuery}`} className="font-semibold text-primary underline">

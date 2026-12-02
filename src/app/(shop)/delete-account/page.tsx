@@ -58,7 +58,7 @@ async function DeleteContent() {
     );
   }
   if (user.isAdmin) {
-    return <p className="rounded-2xl border bg-card p-4 text-base">Shop admin accounts cannot be deleted here.</p>;
+    return <p className="rounded-2xl border bg-card p-4 text-base">You are signed in as the shop admin, so there is no delete button. Customer accounts see it. The admin account cannot be deleted here.</p>;
   }
   return <DeleteAccountForm />;
 }

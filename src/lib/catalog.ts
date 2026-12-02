@@ -409,7 +409,9 @@ export async function getStoreSettings(): Promise<StoreSettings> {
     )
     .single();
   if (error) fail("store settings", error.message);
-  return data;
+  // The old default names are never shown: the shop is Online Karyana.
+  const name = data.store_name?.trim();
+  return { ...data, store_name: !name || /^grocery/i.test(name) ? "Online Karyana" : name };
 }
 
 export type PaymentDetails = {

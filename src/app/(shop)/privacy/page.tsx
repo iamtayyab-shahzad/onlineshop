@@ -16,9 +16,18 @@ export default function PrivacyPage() {
       <p className="mb-4 text-sm text-muted-foreground">Last updated: 2 December 2026</p>
       <div className="flex flex-col gap-5 text-base leading-relaxed [&_h2]:mb-1 [&_h2]:text-xl [&_h2]:font-bold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
         <p>
-          Online Karyana is a grocery delivery shop. This page explains what information the Online Karyana website and
+          Online Karyana is a grocery delivery shop that delivers only in Musa Khel and the wandas around it (see “Where we deliver” below). This page explains what information the Online Karyana website and
           Android app (“the app”) collect, why we need it, and how you can have it deleted.
         </p>
+
+        <section>
+          <h2>Where we deliver</h2>
+          <p>
+            For now we deliver only to customers in <strong>Musa Khel and the surrounding wandas</strong>. Orders for
+            addresses outside this area cannot be delivered. We hope, in shā’ Allāh, to extend our service to more areas
+            in the future, and we will update this page when we do.
+          </p>
+        </section>
 
         <section>
           <h2>What we collect</h2>
