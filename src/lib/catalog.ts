@@ -82,7 +82,7 @@ export type StoreSettings = {
 
 const CATEGORY_COLUMNS = "id, name, name_urdu, slug, icon";
 const PRODUCT_COLUMNS =
-  "id, slug, name, name_urdu, unit_label, description, image_url, selling_price, purchase_method, min_qty, max_qty, qty_step, min_amount, max_amount, in_stock, variant_of, flavour, flavour_urdu, category:categories(slug, name, icon), unit:units(name, allow_decimal)";
+  "id, slug, name, name_urdu, unit_label, description, image_url, selling_price, purchase_method, min_qty, max_qty, qty_step, min_amount, max_amount, in_stock, variant_of, flavour, flavour_urdu, category:categories!products_category_id_fkey(slug, name, icon), unit:units(name, allow_decimal)";
 const SIZE_COLUMNS = "id, slug, unit_label, selling_price, in_stock, variant_of, flavour, flavour_urdu, image_url";
 
 type SizeRow = {

@@ -26,7 +26,7 @@ export default async function CategoriesPage() {
   const { supabase } = await adminDb();
   const { data } = await supabase
     .from("categories")
-    .select("id, name, name_urdu, slug, icon, sort_order, is_active, products(count)")
+    .select("id, name, name_urdu, slug, icon, sort_order, is_active, products!products_category_id_fkey(count)")
     .order("sort_order");
   return (
     <div className="flex flex-col gap-4">
