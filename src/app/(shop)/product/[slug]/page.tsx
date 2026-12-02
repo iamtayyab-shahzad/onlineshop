@@ -68,7 +68,12 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         <AddToCartButton item={toCartItem(product)} inStock={product.in_stock} size="lg" />
       ) : null}
       {!choose && product.in_stock && product.purchase_method !== "quantity" && product.min_amount != null && (
-        <AmountPicker item={toCartItem(product)} />
+        <>
+          {product.purchase_method === "both" && (
+            <p className="text-center text-base font-semibold text-muted-foreground">— or buy by rupees —</p>
+          )}
+          <AmountPicker item={toCartItem(product)} />
+        </>
       )}
       {!choose && product.in_stock && <SaveProductButton item={toCartItem(product)} />}
       <Link

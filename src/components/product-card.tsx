@@ -41,7 +41,9 @@ export function ProductCard({ product }: { product: CardProduct }) {
       }
       extra={
         !hasSizes && product.purchase_method !== "quantity" && product.min_amount != null ? (
-          <p className="text-xs font-medium text-primary">From {formatPrice(product.min_amount)}</p>
+          <p className="text-xs leading-tight font-medium text-primary">
+            {product.purchase_method === "both" ? `Or buy by Rs, from ${formatPrice(product.min_amount)} ›` : `From ${formatPrice(product.min_amount)}`}
+          </p>
         ) : null
       }
       action={

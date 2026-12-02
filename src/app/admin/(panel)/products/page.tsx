@@ -88,7 +88,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   </Link>
                   <div className="text-xs text-muted-foreground">
                     {catName.get(p.category_id)} · per {p.unit_label}
-                    {p.purchase_method !== "quantity" ? " · by amount" : ""}
+                    {p.purchase_method === "both" ? " · quantity or amount" : p.purchase_method === "amount" ? " · by amount" : ""}
                     {p.flavour ? " · a flavour (price follows the main product)" : p.variant_of ? " · a size" : sizes ? ` · ${sizes + 1} sizes` : flavourCount ? ` · ${flavourCount} flavours` : ""}
                     {!p.is_active ? " · hidden" : ""}
                   </div>
