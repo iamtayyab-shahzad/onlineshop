@@ -59,18 +59,20 @@ function readAddress(formData: FormData): { error: string } | { values: AddressV
   const recipient = text(formData, "recipient_name", 80);
   const phone = normalizePkMobile(String(formData.get("phone") ?? ""));
   const landmark = text(formData, "landmark", 150);
-  const line = text(formData, "address_line", 300);
+  let line = text(formData, "address_line", 300);
   const location = readLocation(formData);
   if (location === "bad") return { error: "The map location looks wrong. Tap “Remove” under the map and try again." };
   // A customer who shared the map location is not asked for a village.
   let area = text(formData, "area", 80);
   if (!area && location) area = "Shared location";
+  // With a shared map location the rider can find the door, so typing the address is optional.
+  if (!line && location) line = "Shared map location";
 
   if (label.length > 30) return { error: "Label is too long." };
   if (recipient.length < 2 || recipient.length > 80) return { error: "Please enter the name of the person receiving the order." };
   if (!phone) return { error: "Please enter a valid mobile number, like 0300 1234567." };
   if (area.length < 2 || area.length > 80) return { error: "Please enter your area or village, or share your location on the map." };
-  if (line.length < 5 || line.length > 300) return { error: "Please enter your full address (house, street, block)." };
+  if (line.length < 5 || line.length > 300) return { error: "Please enter your full address (house, street, block), or share your location on the map." };
   if (landmark.length > 150) return { error: "Landmark is too long." };
 
   return {

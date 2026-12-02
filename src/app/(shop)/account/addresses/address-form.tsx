@@ -72,11 +72,11 @@ export function AddressForm({
         defaultValue={address?.area}
       />
       <Field
-        label="House, street and full address"
+        label={hasLoc ? "House, street and full address (optional)" : "House, street and full address"}
         name="address_line"
         multiline
         rows={3}
-        required
+        required={!hasLoc}
         maxLength={300}
         placeholder="e.g. House 12, Street 4"
         defaultValue={address?.address_line}

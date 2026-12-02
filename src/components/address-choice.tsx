@@ -121,11 +121,11 @@ export function AddressChoice({ choice }: { choice: AddressChoiceState }) {
           )}
           <Field
             compact
-            label="House, street and full address"
+            label={c.loc ? "House or landmark (optional)" : "House, street and full address"}
             name="n-line"
             multiline
             rows={2}
-            required
+            required={!c.loc}
             maxLength={300}
             placeholder="e.g. House 12, near the main road"
             value={c.line}
