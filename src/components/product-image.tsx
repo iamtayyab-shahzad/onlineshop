@@ -8,9 +8,12 @@ import { cn } from "@/lib/utils";
 export function ProductImage({
   product,
   className,
+  priority,
 }: {
   product: Pick<Product, "name" | "image_url"> & { category?: Product["category"] };
   className?: string;
+  /** The main photo at the top of a page: load it first (faster largest-contentful-paint). */
+  priority?: boolean;
 }) {
   if (product.image_url) {
     return (
@@ -18,7 +21,8 @@ export function ProductImage({
       <img
         src={product.image_url}
         alt={product.name}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         decoding="async"
         className={cn("rounded-xl bg-muted object-contain", className)}
       />

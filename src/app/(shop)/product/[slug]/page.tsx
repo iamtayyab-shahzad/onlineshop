@@ -100,7 +100,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         backHref={category ? `/category/${category.slug}` : "/"}
         backLabel="Back"
       />
-      <ProductImage product={product} className="mx-auto aspect-square w-full max-w-sm text-8xl" />
+      <ProductImage product={product} priority className="mx-auto aspect-square w-full max-w-sm text-8xl" />
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-base text-muted-foreground">{product.unit_label}</p>

@@ -27,17 +27,13 @@ export default async function HomePage() {
           "@context": "https://schema.org",
           "@graph": [
             {
-              "@type": "GroceryStore",
-              "@id": `${SITE_URL}/#store`,
+              "@type": "Organization",
+              "@id": `${SITE_URL}/#organization`,
               name: SITE_NAME,
               url: SITE_URL,
-              image: `${SITE_URL}/icon-512.png`,
               logo: `${SITE_URL}/icon-512.png`,
               description: SITE_DESCRIPTION,
               areaServed: { "@type": "Place", name: "Musa Khel and surrounding wandas, Pakistan" },
-              address: { "@type": "PostalAddress", addressLocality: "Musa Khel", addressCountry: "PK" },
-              currenciesAccepted: "PKR",
-              paymentAccepted: "Cash on delivery, JazzCash, Easypaisa, bank transfer",
             },
             {
               "@type": "WebSite",
@@ -45,7 +41,7 @@ export default async function HomePage() {
               url: SITE_URL,
               name: SITE_NAME,
               inLanguage: "en",
-              publisher: { "@id": `${SITE_URL}/#store` },
+              publisher: { "@id": `${SITE_URL}/#organization` },
               potentialAction: {
                 "@type": "SearchAction",
                 target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
@@ -55,6 +51,7 @@ export default async function HomePage() {
           ],
         }}
       />
+      <h1 className="sr-only">{SITE_NAME}: grocery home delivery in Musa Khel</h1>
       <SearchBox />
 
       <div className="grid grid-cols-2 gap-3">
