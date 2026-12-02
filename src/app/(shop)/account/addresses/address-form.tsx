@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
 import type { Address } from "@/lib/account";
 import { LocationPicker } from "@/components/location-picker";
@@ -16,6 +16,7 @@ export function AddressForm({
   next: string;
 }) {
   const [state, action] = useActionState(saveAddress, null);
+  const [hasLoc, setHasLoc] = useState(address?.latitude != null);
   return (
     <form action={action} className="flex flex-col gap-4">
       {address && <input type="hidden" name="id" value={address.id} />}
@@ -63,9 +64,9 @@ export function AddressForm({
         defaultValue={address?.phone ?? defaults.phone}
       />
       <Field
-        label="Area / village"
+        label={hasLoc ? "Area / village (optional)" : "Area / village"}
         name="area"
-        required
+        required={!hasLoc}
         maxLength={80}
         placeholder="e.g. Musa Khel Bazar, or your wanda"
         defaultValue={address?.area}
@@ -93,6 +94,7 @@ export function AddressForm({
             ? { lat: address.latitude, lng: address.longitude, acc: address.location_accuracy_m }
             : null
         }
+        onChange={(l) => setHasLoc(l != null)}
       />
       {!address?.is_default && (
         <label className="flex min-h-12 items-center gap-3 text-base">

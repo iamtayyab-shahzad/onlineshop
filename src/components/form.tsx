@@ -12,21 +12,26 @@ export function Field({
   className,
   multiline,
   rows,
+  compact,
   ...props
 }: {
   label: string;
   hint?: string;
   name: string;
   multiline?: boolean;
+  /** Smaller box and text, for forms inside a longer page (the checkout). */
+  compact?: boolean;
 } & React.InputHTMLAttributes<HTMLInputElement> &
   Pick<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "rows">) {
   const id = `f-${name}`;
   const hintId = hint ? `${id}-hint` : undefined;
-  const inputClass =
-    "w-full rounded-xl border-2 border-input bg-card px-4 text-lg outline-none placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/25";
+  const inputClass = cn(
+    "w-full rounded-xl border-2 border-input bg-card outline-none placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/25",
+    compact ? "px-3 text-base" : "px-4 text-lg",
+  );
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-base font-semibold">
+    <div className={cn("flex flex-col", compact ? "gap-1" : "gap-1.5", className)}>
+      <label htmlFor={id} className={compact ? "text-sm font-semibold" : "text-base font-semibold"}>
         {label}
       </label>
       {multiline ? (
@@ -41,10 +46,10 @@ export function Field({
           onChange={props.onChange as React.ChangeEventHandler<HTMLTextAreaElement> | undefined}
           placeholder={props.placeholder}
           required={props.required}
-          className={cn(inputClass, "py-3")}
+          className={cn(inputClass, compact ? "py-2" : "py-3")}
         />
       ) : (
-        <input id={id} name={name} aria-describedby={hintId} className={cn(inputClass, "h-14")} {...props} />
+        <input id={id} name={name} aria-describedby={hintId} className={cn(inputClass, compact ? "h-11" : "h-14")} {...props} />
       )}
       {hint && (
         <p id={hintId} className="text-sm text-muted-foreground">

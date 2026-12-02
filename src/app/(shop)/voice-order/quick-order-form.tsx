@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Camera, ImagePlus, Mic, RotateCcw, Square, Trash2, X } from "lucide-react";
+import { AddressChoice, useAddressChoice } from "@/components/address-choice";
+import type { Address } from "@/lib/account";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { createQuickOrder } from "./actions";
@@ -10,7 +12,6 @@ import { createQuickOrder } from "./actions";
 const MAX_SECONDS = 180;
 const MAX_PHOTOS = 3;
 
-type Addr = { id: string; label: string; area: string; address_line: string; is_default: boolean };
 type Photo = { key: string; blob: Blob; url: string; ext: "webp" | "jpg" | "png" };
 
 function pickMime(): { mime: string; ext: string } {
@@ -101,16 +102,22 @@ export function QuickOrderForm({
   mode,
   userId,
   addresses,
+  defaults,
 }: {
   mode: "voice" | "photo";
   userId: string;
-  addresses: Addr[];
+  addresses: Address[];
+  defaults: { name: string; phone: string };
 }) {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [note, setNote] = useState("");
-  const [addressId, setAddressId] = useState(addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? "");
+  const choice = useAddressChoice({
+    addresses,
+    selectedAddressId: addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? null,
+    defaults,
+  });
   const voice = useRecorder(setError);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [adding, setAdding] = useState(false);
@@ -157,6 +164,12 @@ export function QuickOrderForm({
     setSending(true);
     setError(null);
     try {
+      // Check the delivery address first (a new one is saved now), before anything is uploaded.
+      const address = await choice.resolve();
+      if ("error" in address) {
+        setError(address.error);
+        return;
+      }
       const storage = createBrowserSupabase().storage.from("voice-orders");
       const photoPaths = await Promise.all(
         photos.map(async (p) => {
@@ -181,7 +194,7 @@ export function QuickOrderForm({
         audioPath,
         durationSeconds: voice.seconds,
         photoPaths,
-        addressId: addressId || null,
+        addressId: address.id,
         note,
       });
       if (!res.ok) {
@@ -237,33 +250,12 @@ export function QuickOrderForm({
         </>
       )}
 
-      {addresses.length > 0 ? (
-        <label className="flex flex-col gap-1 text-base font-semibold">
-          Deliver to
-          <select
-            value={addressId}
-            onChange={(e) => setAddressId(e.target.value)}
-            className="h-12 rounded-xl border-2 bg-background px-3 text-base"
-          >
-            {addresses.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.label} — {a.address_line}, {a.area}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <p className="rounded-xl bg-muted p-3 text-base">
-          No saved address yet.{" "}
-          <Link
-            href={`/account/addresses/new?next=/${mode === "voice" ? "voice-order" : "photo-order"}`}
-            className="font-semibold text-primary"
-          >
-            Add your address
-          </Link>{" "}
-          or write it in the note.
-        </p>
-      )}
+      <section aria-labelledby="h-deliver" className="flex flex-col gap-2">
+        <h2 id="h-deliver" className="text-lg font-bold">
+          Where should we deliver?
+        </h2>
+        <AddressChoice choice={choice} />
+      </section>
 
       <label className="flex flex-col gap-1 text-base font-semibold">
         Note (optional)

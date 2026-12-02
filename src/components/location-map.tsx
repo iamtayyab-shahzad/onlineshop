@@ -9,7 +9,8 @@ const PIN_HTML =
   '<div style="width:30px;height:30px;background:#2f8a4c;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.45)"></div>';
 
 /**
- * Small OpenStreetMap map with one draggable pin (free, no API key). Tapping the map also moves the pin.
+ * Small OpenStreetMap map with one pin (free, no API key). Pass `onMove` to let the pin be dragged or the map tapped;
+ * without it the pin is fixed (the customer's GPS reading cannot be moved to a wrong place).
  * Leaflet is loaded only when a map is actually shown.
  */
 export function LocationMap({

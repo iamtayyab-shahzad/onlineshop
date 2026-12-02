@@ -10,13 +10,8 @@ export async function QuickOrder({ mode }: { mode: "voice" | "photo" }) {
     <QuickOrderForm
       mode={mode}
       userId={user.id}
-      addresses={addresses.map((a) => ({
-        id: a.id,
-        label: a.label,
-        area: a.area,
-        address_line: a.address_line,
-        is_default: a.is_default,
-      }))}
+      addresses={addresses}
+      defaults={{ name: user.fullName, phone: user.phone ?? "" }}
     />
   );
 }

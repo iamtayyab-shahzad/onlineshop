@@ -25,8 +25,11 @@ const ERRORS: Record<number, string> = {
 export function LocationPicker({
   initial,
   onChange,
+  compact,
 }: {
   initial: Loc | null;
+  /** Smaller map and button, for the checkout. */
+  compact?: boolean;
   /** For forms that are not a <form> (the checkout): called whenever the pin changes. */
   onChange?: (loc: Loc | null) => void;
 }) {
@@ -94,8 +97,8 @@ export function LocationPicker({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-base font-semibold">
-        Exact location on map (optional){" "}
+      <p className={compact ? "text-sm font-semibold" : "text-base font-semibold"}>
+        Share location on map (optional){" "}
         <span lang="ur" dir="rtl" className="font-normal text-muted-foreground">
           · نقشے پر لوکیشن
         </span>
@@ -113,8 +116,7 @@ export function LocationPicker({
           <LocationMap
             lat={loc.lat}
             lng={loc.lng}
-            onMove={(lat, lng) => setLoc({ lat: round6(lat), lng: round6(lng), acc: null })}
-            className="h-56 w-full overflow-hidden rounded-xl"
+            className={compact ? "h-40 w-full overflow-hidden rounded-xl" : "h-56 w-full overflow-hidden rounded-xl"}
           />
           <p className="px-1 text-base" aria-live="polite">
             {finding ? (
@@ -125,14 +127,13 @@ export function LocationPicker({
               <>
                 <MapPin className="mr-1 inline size-4 text-primary" aria-hidden />
                 Location saved
-                {loc.acc != null ? ` (within about ${loc.acc} m)` : " (pin placed by you)"}. Not on your door?{" "}
-                <strong>Drag the pin</strong> or tap the map.
+                {loc.acc != null ? ` (within about ${loc.acc} m)` : ""}. Not at your door? Tap <strong>Find again</strong>.
               </>
             )}
           </p>
           {rough && !finding && (
             <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
-              This is not very exact. Go outside or near a window and tap “Find again”, or drag the pin to your house.
+              This is not very exact. Go outside or near a window and tap “Find again”.
             </p>
           )}
           <div className="grid grid-cols-2 gap-2">
@@ -161,7 +162,7 @@ export function LocationPicker({
           type="button"
           onClick={find}
           disabled={finding}
-          className="flex min-h-16 items-center justify-center gap-3 rounded-2xl border-2 border-primary bg-secondary px-4 py-2 text-left active:opacity-80 disabled:opacity-70"
+          className={`flex items-center justify-center gap-3 rounded-xl border-2 border-primary bg-secondary px-3 py-2 text-left active:opacity-80 disabled:opacity-70 ${compact ? "min-h-13" : "min-h-16"}`}
         >
           {finding ? (
             <Loader2 className="size-7 shrink-0 animate-spin text-primary" aria-hidden />
@@ -169,7 +170,7 @@ export function LocationPicker({
             <LocateFixed className="size-7 shrink-0 text-primary" aria-hidden />
           )}
           <span className="flex-1">
-            <span className="block text-lg leading-tight font-bold text-primary">
+            <span className={`block leading-tight font-bold text-primary ${compact ? "text-base" : "text-lg"}`}>
               {finding ? "Finding your location…" : "Use my current location"}
             </span>
             <span className="block text-sm text-muted-foreground">
