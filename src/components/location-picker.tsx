@@ -72,25 +72,38 @@ export function LocationPicker({
     setFinding(true);
     let best: Loc | null = null;
     // Phones often give a rough position first and a GPS one a few seconds later: keep the best one.
-    watch.current = navigator.geolocation.watchPosition(
-      (p) => {
-        const next = { lat: round6(p.coords.latitude), lng: round6(p.coords.longitude), acc: Math.round(p.coords.accuracy) };
-        if (!best || (next.acc ?? Infinity) <= (best.acc ?? Infinity)) {
-          best = next;
-          setLoc(next);
-        }
-        if (next.acc <= GOOD_ENOUGH_M) stop();
-      },
-      (e) => {
-        if (!best) setError(ERRORS[e.code] ?? ERRORS[3]);
-        stop();
-      },
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
-    );
-    timer.current = setTimeout(() => {
-      if (!best) setError(ERRORS[3]);
-      stop();
-    }, LISTEN_MS);
+    // The "stop listening" timer starts only when the first reading arrives, so the time the customer
+    // spends on the "Allow location?" question (and the GPS warming up the first time) never counts.
+    const begin = (precise: boolean) => {
+      watch.current = navigator.geolocation.watchPosition(
+        (p) => {
+          const next = { lat: round6(p.coords.latitude), lng: round6(p.coords.longitude), acc: Math.round(p.coords.accuracy) };
+          if (!best || (next.acc ?? Infinity) <= (best.acc ?? Infinity)) {
+            best = next;
+            setLoc(next);
+          }
+          if (next.acc <= GOOD_ENOUGH_M) {
+            stop();
+          } else if (!timer.current) {
+            timer.current = setTimeout(stop, LISTEN_MS);
+          }
+        },
+        (e) => {
+          // GPS too slow to warm up (first time): quietly try the faster, rougher network position.
+          if (e.code === 3 && !best && precise) {
+            if (watch.current != null) navigator.geolocation.clearWatch(watch.current);
+            begin(false);
+            return;
+          }
+          if (!best) setError(ERRORS[e.code] ?? ERRORS[3]);
+          stop();
+        },
+        precise
+          ? { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 }
+          : { enableHighAccuracy: false, timeout: 20_000, maximumAge: 60_000 },
+      );
+    };
+    begin(true);
   }
 
   const rough = loc?.acc != null && loc.acc > 100;
