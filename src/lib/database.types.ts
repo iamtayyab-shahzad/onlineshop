@@ -370,7 +370,7 @@ export type Database = {
           subtotal: number
           total: number
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           client_request_id?: string | null
@@ -394,7 +394,7 @@ export type Database = {
           subtotal: number
           total: number
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           client_request_id?: string | null
@@ -418,7 +418,7 @@ export type Database = {
           subtotal?: number
           total?: number
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1026,6 +1026,10 @@ export type Database = {
       claim_order_notification: {
         Args: { p_force?: boolean; p_order_id: string; p_recipient: string; p_secret: string }
         Returns: Json
+      }
+      delete_my_account: {
+        Args: never
+        Returns: undefined
       }
       claim_voice_alert: {
         Args: { p_force?: boolean; p_secret: string; p_voice_id: string }

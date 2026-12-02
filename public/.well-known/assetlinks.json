@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "store.onlinekaryana.app",
+      "sha256_cert_fingerprints": [
+        "68:01:BA:FD:9E:B5:AF:37:4C:D9:1B:1C:75:59:C3:A3:53:FD:00:AF:2E:C3:8E:A8:03:81:E7:CB:98:31:0C:D0"
+      ]
+    }
+  }
+]

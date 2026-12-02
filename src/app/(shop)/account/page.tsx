@@ -111,6 +111,11 @@ async function AccountContent() {
           </button>
         </form>
       )}
+
+      <p className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+        <Link href="/privacy" className="underline">Privacy policy</Link>
+        {user && <Link href="/delete-account" className="underline">Delete my account</Link>}
+      </p>
     </>
   );
 }

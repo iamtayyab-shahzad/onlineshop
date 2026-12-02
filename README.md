@@ -52,6 +52,7 @@ All schema changes are kept as SQL files in [`supabase/migrations`](supabase/mig
 14. `20261201090000_flavours_and_photo_orders.sql` – product flavours (same price, own photo) and orders by photo (up to 3 photos, with or without a voice message)
 15. `20261202090000_location_and_name.sql` – exact delivery location on addresses (Google Maps link on orders and WhatsApp alerts) and the new shop name, Online Karyana
 16. `20261203090000_extra_product_categories.sql` – a product can be shown in more than one category
+17. `20261203100000_delete_my_account.sql` – customers can delete their own account (required by Google Play); past orders are kept without any personal details
 
 **Required Supabase setting (Stage 2):** in Authentication → Sign In / Providers → Email, turn **"Confirm email" OFF**.
 Customers sign in with their mobile number and password, and there is no email to confirm.
