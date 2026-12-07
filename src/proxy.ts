@@ -38,7 +38,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except static files, images, icons, the service worker, the manifest and the Android app files.
-    "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|robots.txt|sitemap.xml|opengraph-image|sw.js|offline.html|download/|\\.well-known/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|apk)$).*)",
+    // Everything except static files, images, icons, the service worker, the manifest, videos and the Android app files.
+    "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|robots.txt|sitemap.xml|opengraph-image|sw.js|offline.html|download/|videos/|\\.well-known/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|apk|mp4)$).*)",
   ],
 };
