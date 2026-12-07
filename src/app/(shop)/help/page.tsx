@@ -4,6 +4,7 @@ import { Clock, MapPin, MessageCircle, Phone, Mic } from "lucide-react";
 import { getStoreSettings } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
 import { PageTitle } from "@/components/page-title";
+import { HowToOrderVideo } from "@/components/how-to-order-video";
 import { InstallApp } from "@/components/install-app";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default async function HelpPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageTitle title="Help & contact" backHref="/" />
+      <HowToOrderVideo variant="card" />
 
       <section aria-label="Contact" className="flex flex-col gap-3">
         {s.support_phone && (

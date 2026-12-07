@@ -4,6 +4,7 @@ import { getAllProducts, getCategories, getFeaturedProducts } from "@/lib/catalo
 import { SearchBox } from "@/components/search-box";
 import { ProductGrid } from "@/components/product-card";
 import { InstallApp } from "@/components/install-app";
+import { HowToOrderVideo } from "@/components/how-to-order-video";
 import { JsonLd } from "@/components/json-ld";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import type { Metadata } from "next";
@@ -53,6 +54,7 @@ export default async function HomePage() {
       />
       <h1 className="sr-only">{SITE_NAME}: grocery home delivery in Musa Khel</h1>
       <SearchBox />
+      <HowToOrderVideo />
 
       <div className="grid grid-cols-2 gap-3">
         <QuickOrderCard href="/voice-order" icon={Mic} title="Order by voice" text="Say your list" />

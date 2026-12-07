@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/format";
 import { formatQty } from "@/lib/quantity";
 import { QtyStepper } from "@/components/add-to-cart-button";
 import { SaveCartButton } from "@/components/save-to-monthly";
+import { HowToOrderVideo } from "@/components/how-to-order-video";
 import { refreshCartItems } from "./actions";
 
 const noop = () => () => {};
@@ -50,6 +51,9 @@ export function CartView({ deliveryFee, minOrder }: { deliveryFee: number; minOr
         >
           Start shopping
         </Link>
+        <div className="mt-5">
+          <HowToOrderVideo />
+        </div>
       </div>
     );
   }
