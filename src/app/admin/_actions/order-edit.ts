@@ -54,7 +54,8 @@ export async function createOrderFromVoice(_p: ActionState, fd: FormData): Promi
   if (!made?.id) return { error: "Could not save. Please try again." };
   if (!made.already) {
     const orderId = made.id;
-    after(() => notifyOrder(supabase, orderId));
+    // The shop is told only when the order is confirmed ("Confirm & send to shop").
+    after(() => notifyOrder(supabase, orderId, { recipients: ["admin"] }));
   }
   refresh();
   redirect(`/admin/orders/${made.id}`);

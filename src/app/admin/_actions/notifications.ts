@@ -53,6 +53,21 @@ export async function resendNotification(_p: ActionState, fd: FormData): Promise
   return r === "sent" ? { ok: "Sent." } : { error: `Message ${word(r)}. See the reason above.` };
 }
 
+/** "Confirm order & send to shop": the shop gets its WhatsApp message only after you confirm the order. */
+export async function confirmOrderToShop(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase } = await adminDb();
+  const orderId = fd.get("order_id");
+  if (!isUuid(orderId)) return { error: "Invalid request." };
+  const { data: order } = await supabase.from("orders").select("status").eq("id", orderId).maybeSingle();
+  if (!order) return { error: "Order not found." };
+  if (order.status === "cancelled") return { error: "This order is cancelled." };
+  const out = await notifyOrder(supabase, orderId, { recipients: ["shop"] });
+  refresh();
+  if (out.shop === "sent") return { ok: "Confirmed. The shop got the order on WhatsApp." };
+  if (out.shop === "skipped") return { ok: "Already sent to the shop." };
+  return { error: `Message to the shop ${word(out.shop)}. See the reason below, then try again.` };
+}
+
 /** Sends one voice order’s WhatsApp alert again (admin only). */
 export async function resendVoiceAlert(_p: ActionState, fd: FormData): Promise<ActionState> {
   const { supabase } = await adminDb();
@@ -68,7 +83,7 @@ export async function retryFailedNotifications(): Promise<ActionState> {
   const { supabase } = await adminDb();
   const { data } = await supabase
     .from("order_notifications")
-    .select("order_id, recipient")
+    .select("order_id, recipient, status")
     .in("status", ["failed", "pending", "sending"]) // "sending" is only taken again once it is over 2 minutes old
     .order("created_at", { ascending: false })
     .limit(20);
@@ -80,10 +95,12 @@ export async function retryFailedNotifications(): Promise<ActionState> {
     .is("alerted_at", null)
     .order("created_at", { ascending: false })
     .limit(20);
-  const total = (data?.length ?? 0) + (voice?.length ?? 0);
+  // A shop message still "pending" means you have not confirmed that order yet: it waits for you.
+  const orderAlerts = (data ?? []).filter((n) => !(n.recipient === "shop" && n.status === "pending"));
+  const total = orderAlerts.length + (voice?.length ?? 0);
   if (total === 0) return { ok: "Nothing to retry." };
   let sent = 0;
-  for (const n of data ?? []) {
+  for (const n of orderAlerts) {
     const out = await notifyOrder(supabase, n.order_id, { recipients: [n.recipient as Recipient] });
     if (out[n.recipient as Recipient] === "sent") sent++;
   }

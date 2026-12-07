@@ -14,7 +14,7 @@ import {
   inputCls,
 } from "@/components/admin/admin-ui";
 import { setOrderStatus, setPaymentStatus } from "@/app/admin/_actions/orders";
-import { resendNotification } from "@/app/admin/_actions/notifications";
+import { confirmOrderToShop, resendNotification } from "@/app/admin/_actions/notifications";
 import { OrderActionButtons } from "../../order-buttons";
 import { ProofReview } from "../../payments/proof-review";
 import { formatPrice } from "@/lib/format";
@@ -77,6 +77,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const shopWa = waLink(shop?.whatsapp_phone, packing);
   const custWa = waLink(o.delivery_phone, `Assalam o Alaikum ${o.delivery_name}, about your order #${o.order_number}: `);
   const events = [...(o.order_status_events ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const shopAlert = (o.order_notifications ?? []).find((n) => n.recipient === "shop");
+  const needsConfirm = o.status !== "cancelled" && shopAlert?.status === "pending";
   const proofs = [...(o.payment_proofs ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   return (
@@ -88,6 +90,18 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           Edit order
         </LinkButton>
       </AdminTitle>
+
+      {needsConfirm && (
+        <div className="flex flex-col gap-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 sm:flex-row sm:items-center">
+          <p className="flex-1 text-sm text-amber-950">
+            <strong className="block text-base">Not sent to the shop yet</strong>
+            Check the order (call the customer if needed), then confirm. The shop gets the items on WhatsApp.
+          </p>
+          <ActionForm action={confirmOrderToShop} submit="Confirm order & send to shop" inline>
+            <input type="hidden" name="order_id" value={o.id} />
+          </ActionForm>
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Items" className="lg:col-span-2">
@@ -255,7 +269,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                       {r === "admin" ? "To you (customer details and selling prices)" : "To the shop (supplier prices only)"}
                     </p>
                     <p className={n.status === "failed" ? "text-destructive" : "text-muted-foreground"}>
-                      {NOTIFY_LABEL[n.status] ?? n.status}
+                      {r === "shop" && n.status === "pending"
+                        ? "Waiting for you to confirm the order"
+                        : (NOTIFY_LABEL[n.status] ?? n.status)}
                       {n.status === "sent" && n.sent_at ? ` · ${formatDate(n.sent_at)}` : ""}
                       {n.attempts > 1 ? ` · ${n.attempts} tries` : ""}
                       {n.last_error ? ` · ${n.last_error}` : ""}

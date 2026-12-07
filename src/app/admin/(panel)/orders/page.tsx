@@ -37,7 +37,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   let query = supabase
     .from("orders")
     .select(
-      "id, order_number, created_at, delivery_name, delivery_phone, delivery_area, total, status, payment_method, payment_status",
+      "id, order_number, created_at, delivery_name, delivery_phone, delivery_area, total, status, payment_method, payment_status, order_notifications(recipient, status)",
     )
     .order("created_at", { ascending: false })
     .limit(LIMIT);
@@ -118,6 +118,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <td className="px-3 py-2 font-semibold tabular-nums">{formatPrice(o.total)}</td>
                 <td className="px-3 py-2">
                   <StatusBadge status={o.status} />
+                  {o.status !== "cancelled" &&
+                    o.order_notifications?.some((n) => n.recipient === "shop" && n.status === "pending") && (
+                      <div className="mt-1 w-fit rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
+                        Confirm: not sent to shop
+                      </div>
+                    )}
                 </td>
                 <td className="px-3 py-2">
                   <div className="text-xs">{PAYMENT_LABEL[o.payment_method]}</div>

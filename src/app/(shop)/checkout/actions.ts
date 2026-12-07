@@ -88,6 +88,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
 
   // The order is saved. Tell the admin and the shop on WhatsApp after the customer already has
   // their answer. This can never fail the order: problems are stored and can be retried by the admin.
-  after(() => notifyOrder(supabase, id));
+  // Only you are told now. The shop is told after you confirm the order in the admin panel.
+  after(() => notifyOrder(supabase, id, { recipients: ["admin"] }));
   return { ok: true, id };
 }
