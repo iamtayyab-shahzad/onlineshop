@@ -160,7 +160,7 @@ export function OrderEditor({
       </section>
 
       <CatalogPicker catalog={catalog} lines={lines} onAdd={addProduct} />
-      <button type="button" onClick={addCustom} className={btnCls("outline")}>
+      <button type="button" onClick={addCustom} className={btnCls("outline", "h-auto min-h-11 max-w-full whitespace-normal py-2 text-left")}>
         <Plus aria-hidden /> Add an item that is not in the shop
       </button>
 
@@ -379,7 +379,7 @@ function CatalogPicker({
         {shown.length === 0 ? (
           <p className="p-4 text-center text-sm text-muted-foreground">No product found. Use “Add an item that is not in the shop”.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             {shown.map((p) => (
               <ProductTile key={p.id} p={p} lines={lines} onAdd={onAdd} />
             ))}
@@ -458,10 +458,10 @@ function ProductTile({
             aria-label={`Amount in rupees for ${p.name}`}
             className={inputCls + " h-10 min-w-0 px-2"}
           />
-          <button type="button" onClick={addRs} className={btnCls("primary", "h-10 px-3")}>
+          <button type="button" onClick={addRs} className={btnCls("primary", "h-10 shrink-0 px-2.5")}>
             Add
           </button>
-          <button type="button" onClick={() => setByRs(false)} aria-label="Close" className={btnCls("outline", "h-10 px-2")}>
+          <button type="button" onClick={() => setByRs(false)} aria-label="Close" className={btnCls("outline", "h-10 shrink-0 px-2")}>
             <X />
           </button>
         </div>
@@ -477,7 +477,7 @@ function ProductTile({
               >
                 <Minus className="size-4" />
               </button>
-              <span className="text-sm font-bold tabular-nums">{formatQty(num(qtyLine.qty) || 0, p.unit_name || null)}</span>
+              <span className="text-sm font-bold whitespace-nowrap tabular-nums">{formatQty(num(qtyLine.qty) || 0, p.unit_name || null)}</span>
               <button
                 type="button"
                 onClick={() => onAdd(p, p.step)}
@@ -488,7 +488,7 @@ function ProductTile({
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => onAdd(p, p.step)} className={btnCls("primary", "h-10 flex-1")}>
+            <button type="button" onClick={() => onAdd(p, p.step)} className={btnCls("primary", "h-10 min-w-0 flex-1 gap-1 px-2")}>
               <Plus /> Add
             </button>
           )}
@@ -496,7 +496,7 @@ function ProductTile({
             <button
               type="button"
               onClick={() => setByRs(true)}
-              className={btnCls("outline", "h-10 px-3")}
+              className={btnCls("outline", "h-10 shrink-0 px-2.5")}
               title="Buy by amount (Rs)"
             >
               Rs
