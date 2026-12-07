@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { MessageCircle, Phone } from "lucide-react";
 import { checkVerifyCode, sendVerifyCode } from "@/app/phone-actions";
-import { signOut } from "@/app/auth-actions";
+import { changeNumber } from "@/app/auth-actions";
 import { CodeInput } from "@/components/code-input";
 import { FormError, FormSuccess, SubmitButton } from "@/components/form";
 
@@ -25,6 +25,7 @@ export function VerifyPhoneForm({
 
   return (
     <div className="flex flex-col gap-5">
+      <ChangeNumber phone={phone} next={next} />
       <div className="flex gap-3 rounded-2xl bg-secondary p-4">
         <MessageCircle className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
         <p className="text-base">
@@ -69,8 +70,8 @@ export function VerifyPhoneForm({
         </form>
       )}
 
-      <div className="flex flex-col gap-3 border-t pt-4 text-base">
-        {supportPhone && (
+      {supportPhone && (
+        <div className="flex flex-col gap-3 border-t pt-4 text-base">
           <a
             href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`}
             className="flex items-center gap-2 font-semibold text-primary underline"
@@ -78,17 +79,27 @@ export function VerifyPhoneForm({
             <Phone className="size-5" aria-hidden />
             No WhatsApp on this number? Call us: {supportPhone}
           </a>
-        )}
-        <form action={signOut}>
-          <p className="text-muted-foreground">
-            Wrong number?{" "}
-            <button type="submit" className="font-semibold text-primary underline">
-              Sign out
-            </button>{" "}
-            and create a new account with the right number.
-          </p>
-        </form>
-      </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** The number the code goes to, with a big "Change number" button for a typing mistake. */
+export function ChangeNumber({ phone, next }: { phone: string; next: string }) {
+  return (
+    <form action={changeNumber} className="flex items-center gap-3 rounded-2xl border-2 bg-card p-3">
+      <input type="hidden" name="next" value={next} />
+      <p className="min-w-0 flex-1 text-base">
+        <span className="block text-sm text-muted-foreground">Your number</span>
+        <strong className="text-lg whitespace-nowrap">{phone}</strong>
+      </p>
+      <button
+        type="submit"
+        className="flex h-11 shrink-0 items-center rounded-xl border-2 border-primary px-4 text-base font-semibold text-primary active:bg-secondary"
+      >
+        Change number
+      </button>
+    </form>
   );
 }

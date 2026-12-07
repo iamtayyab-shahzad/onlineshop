@@ -15,7 +15,7 @@ export function Field({
   compact,
   ...props
 }: {
-  label: string;
+  label: React.ReactNode;
   hint?: string;
   name: string;
   multiline?: boolean;
@@ -107,5 +107,17 @@ export function SubmitButton({
       {pending && <Loader2 className="size-5 animate-spin" aria-hidden />}
       {pending ? pendingText : children}
     </button>
+  );
+}
+
+/** An English label with its Urdu words after it, e.g. "Full address · مکمل ایڈریس". */
+export function UrLabel({ en, ur }: { en: string; ur: string }) {
+  return (
+    <>
+      {en}{" "}
+      <span lang="ur" dir="rtl" className="font-normal text-muted-foreground">
+        · {ur}
+      </span>
+    </>
   );
 }

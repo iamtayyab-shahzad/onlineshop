@@ -94,7 +94,10 @@ export function CartView({ deliveryFee, minOrder }: { deliveryFee: number; minOr
                     {formatPrice(l.amount)} worth · about {formatQty(l.qty, ruleOf(l).unitName)}
                   </p>
                 ) : (
-                  ruleOf(l).decimal && <p className="text-sm font-medium">{formatQty(l.qty, ruleOf(l).unitName)}</p>
+                  <p className="mt-0.5 text-base font-bold text-primary">
+                    {formatQty(l.qty, ruleOf(l).unitName || (l.qty === 1 ? "item" : "items"))} ×{" "}
+                    {formatPrice(l.price)}
+                  </p>
                 )}
               </div>
               <p className="text-lg font-bold tabular-nums">{formatPrice(lineTotal(l))}</p>

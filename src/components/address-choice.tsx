@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { MapPinPlus } from "lucide-react";
 import { addAddressAtCheckout } from "@/app/(shop)/account/actions";
-import { Field } from "@/components/form";
+import { Field, UrLabel } from "@/components/form";
 import { LocationPicker, type Loc } from "@/components/location-picker";
 import type { Address } from "@/lib/account";
 
@@ -15,19 +15,16 @@ import type { Address } from "@/lib/account";
 export function useAddressChoice({
   addresses,
   selectedAddressId,
-  defaults,
 }: {
   addresses: Address[];
   selectedAddressId: string | null;
-  defaults: { name: string; phone: string };
+  /** Not asked any more: the customer's own name and number go with a new address. */
+  defaults?: { name: string; phone: string };
 }) {
   // "new" = the customer is typing another address right here.
   const [addressId, setAddressId] = useState<string>(selectedAddressId ?? "new");
-  const [name, setName] = useState(defaults.name);
-  const [phone, setPhone] = useState(defaults.phone);
   const [area, setArea] = useState("");
   const [line, setLine] = useState("");
-  const [landmark, setLandmark] = useState("");
   const [loc, setLoc] = useState<Loc | null>(null);
   // An address typed here is saved once; trying again reuses it.
   const created = useRef<{ key: string; id: string } | null>(null);
@@ -35,15 +32,12 @@ export function useAddressChoice({
   /** The id of the address to deliver to: the chosen saved one, or the new one saved just now. */
   async function resolve(): Promise<{ id: string } | { error: string }> {
     if (addressId !== "new") return { id: addressId };
-    const key = JSON.stringify([name, phone, area, line, landmark, loc]);
+    const key = JSON.stringify([area, line, loc]);
     if (created.current?.key === key) return { id: created.current.id };
     const fd = new FormData();
     fd.set("label", "Other");
-    fd.set("recipient_name", name);
-    fd.set("phone", phone);
     fd.set("area", loc ? "" : area);
     fd.set("address_line", line);
-    fd.set("landmark", landmark);
     if (loc) {
       fd.set("latitude", String(loc.lat));
       fd.set("longitude", String(loc.lng));
@@ -55,7 +49,7 @@ export function useAddressChoice({
     return { id: added.id };
   }
 
-  return { addresses, addressId, setAddressId, name, setName, phone, setPhone, area, setArea, line, setLine, landmark, setLandmark, loc, setLoc, resolve };
+  return { addresses, addressId, setAddressId, area, setArea, line, setLine, loc, setLoc, resolve };
 }
 
 export type AddressChoiceState = ReturnType<typeof useAddressChoice>;
@@ -109,7 +103,7 @@ export function AddressChoice({ choice }: { choice: AddressChoiceState }) {
           {!c.loc && (
             <Field
               compact
-              label="Area / village"
+              label={<UrLabel en="Area / village" ur="محلہ یا وانڈا" />}
               name="n-area"
               required
               maxLength={80}
@@ -121,47 +115,15 @@ export function AddressChoice({ choice }: { choice: AddressChoiceState }) {
           )}
           <Field
             compact
-            label={c.loc ? "House or landmark (optional)" : "House, street and full address"}
+            label={<UrLabel en={c.loc ? "Full address (optional)" : "Full address"} ur="مکمل ایڈریس" />}
             name="n-line"
             multiline
             rows={2}
             required={!c.loc}
             maxLength={300}
-            placeholder="e.g. House 12, near the main road"
+            placeholder="e.g. House 12, near the mosque"
             value={c.line}
             onChange={(e) => c.setLine(e.target.value)}
-          />
-          <Field
-            compact
-            label="Nearby landmark (optional)"
-            name="n-landmark"
-            maxLength={150}
-            placeholder="e.g. Near Al-Noor Mosque"
-            value={c.landmark}
-            onChange={(e) => c.setLandmark(e.target.value)}
-          />
-          <Field
-            compact
-            label="Receiver’s name"
-            name="n-name"
-            required
-            maxLength={80}
-            autoComplete="name"
-            value={c.name}
-            onChange={(e) => c.setName(e.target.value)}
-          />
-          <Field
-            compact
-            label="Receiver’s mobile number"
-            name="n-phone"
-            type="tel"
-            inputMode="tel"
-            required
-            maxLength={20}
-            autoComplete="tel"
-            placeholder="0300 1234567"
-            value={c.phone}
-            onChange={(e) => c.setPhone(e.target.value)}
           />
           <p className="text-xs text-muted-foreground">This address is also saved in My addresses for next time.</p>
         </div>

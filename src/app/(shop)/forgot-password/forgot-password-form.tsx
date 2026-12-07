@@ -74,6 +74,19 @@ export function ForgotPasswordForm({ next, supportPhone }: { next: string; suppo
 
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-3 rounded-2xl border-2 bg-card p-3">
+        <p className="min-w-0 flex-1 text-base">
+          <span className="block text-sm text-muted-foreground">Code sent to WhatsApp</span>
+          <strong className="text-lg whitespace-nowrap">{phone}</strong>
+        </p>
+        <button
+          type="button"
+          onClick={() => setRestart(true)}
+          className="flex h-11 shrink-0 items-center rounded-xl border-2 border-primary px-4 text-base font-semibold text-primary active:bg-secondary"
+        >
+          Change number
+        </button>
+      </div>
       <FormSuccess message={state?.ok} />
       <FormError message={state?.error} />
 
@@ -116,12 +129,7 @@ export function ForgotPasswordForm({ next, supportPhone }: { next: string; suppo
         </SubmitButton>
       </form>
 
-      <div className="flex flex-col gap-3 border-t pt-4">
-        {help}
-        <button type="button" onClick={() => setRestart(true)} className="w-fit text-base text-primary underline">
-          Use a different number
-        </button>
-      </div>
+      {help && <div className="flex flex-col gap-3 border-t pt-4">{help}</div>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Field, FormError, SubmitButton } from "@/components/form";
+import { Field, FormError, SubmitButton, UrLabel } from "@/components/form";
 import type { Address } from "@/lib/account";
 import { LocationPicker } from "@/components/location-picker";
 import { saveAddress } from "../actions";
@@ -44,49 +44,27 @@ export function AddressForm({
         </div>
       </fieldset>
 
+      {/* Receiver = the customer: their own name and number are sent without asking. */}
+      <input type="hidden" name="recipient_name" value={address?.recipient_name ?? defaults.recipient_name} />
+      <input type="hidden" name="phone" value={address?.phone ?? defaults.phone} />
+      {address?.landmark && <input type="hidden" name="landmark" value={address.landmark} />}
       <Field
-        label="Receiver's name"
-        name="recipient_name"
-        required
-        maxLength={80}
-        autoComplete="name"
-        defaultValue={address?.recipient_name ?? defaults.recipient_name}
-      />
-      <Field
-        label="Receiver's mobile number"
-        name="phone"
-        type="tel"
-        inputMode="tel"
-        required
-        maxLength={20}
-        autoComplete="tel"
-        placeholder="0300 1234567"
-        defaultValue={address?.phone ?? defaults.phone}
-      />
-      <Field
-        label={hasLoc ? "Area / village (optional)" : "Area / village"}
+        label={<UrLabel en={hasLoc ? "Area / village (optional)" : "Area / village"} ur="محلہ یا وانڈا" />}
         name="area"
         required={!hasLoc}
         maxLength={80}
         placeholder="e.g. Musa Khel Bazar, or your wanda"
-        defaultValue={address?.area}
+        defaultValue={address?.area === "Shared location" ? "" : address?.area}
       />
       <Field
-        label={hasLoc ? "House, street and full address (optional)" : "House, street and full address"}
+        label={<UrLabel en={hasLoc ? "Full address (optional)" : "Full address"} ur="مکمل ایڈریس" />}
         name="address_line"
         multiline
         rows={3}
         required={!hasLoc}
         maxLength={300}
-        placeholder="e.g. House 12, Street 4"
-        defaultValue={address?.address_line}
-      />
-      <Field
-        label="Nearby landmark (optional)"
-        name="landmark"
-        maxLength={150}
-        placeholder="e.g. Near Al-Noor Mosque"
-        defaultValue={address?.landmark ?? ""}
+        placeholder="e.g. House 12, Street 4, near the mosque"
+        defaultValue={address?.address_line === "Shared map location" ? "" : address?.address_line}
       />
       <LocationPicker
         initial={

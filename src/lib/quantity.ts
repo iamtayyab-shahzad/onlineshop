@@ -66,8 +66,18 @@ export function isValidAmount(amount: number, rule: QtyRule): boolean {
 
 const qtyFormat = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 3 });
 
-/** 1.5, "kg" → "1.5 kg" */
+/** Units written the same for one or many (abbreviations and "dozen"). */
+const NO_PLURAL = new Set(["kg", "g", "ml", "l", "dozen", "half kg"]);
+
+/** "packet" → "packets", "box" → "boxes"; "kg" stays "kg". */
+export function pluralUnit(unitName: string, qty: number): string {
+  const u = unitName.trim();
+  if (!u || qty === 1 || NO_PLURAL.has(u.toLowerCase()) || /s$/i.test(u)) return u;
+  return /(x|ch|sh)$/i.test(u) ? `${u}es` : `${u}s`;
+}
+
+/** 1.5, "kg" → "1.5 kg"; 4, "packet" → "4 packets" */
 export function formatQty(qty: number, unitName?: string | null): string {
   const n = qtyFormat.format(qty);
-  return unitName ? `${n} ${unitName}` : n;
+  return unitName ? `${n} ${pluralUnit(unitName, qty)}` : n;
 }

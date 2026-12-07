@@ -104,3 +104,11 @@ export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
   redirect("/");
 }
+
+/** "Change number" on the code screen: the number is the login, so start again with the right one. */
+export async function changeNumber(formData: FormData): Promise<void> {
+  const next = safeNextPath(formData.get("next"));
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect(next === "/account" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`);
+}
