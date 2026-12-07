@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MapLink } from "@/components/map-link";
 import { notFound } from "next/navigation";
 import { adminDb } from "@/lib/auth";
-import { ActionForm, CopyButton } from "@/components/admin/action-form";
+import { ActionForm } from "@/components/admin/action-form";
 import {
   ADMIN_STATUS_LABEL,
   AdminTitle,
@@ -11,16 +11,17 @@ import {
   PayBadge,
   Select,
   StatusBadge,
+  btnCls,
   inputCls,
 } from "@/components/admin/admin-ui";
-import { setOrderStatus, setPaymentStatus } from "@/app/admin/_actions/orders";
+import { setOrderStatus } from "@/app/admin/_actions/orders";
 import { confirmOrderToShop, resendNotification } from "@/app/admin/_actions/notifications";
 import { OrderActionButtons } from "../../order-buttons";
 import { ProofReview } from "../../payments/proof-review";
 import { formatPrice } from "@/lib/format";
 import { formatQty } from "@/lib/quantity";
 import { ADMIN_STATUSES, PAYMENT_LABEL, formatDate, isOpenStatus } from "@/lib/orders";
-import { isUuid } from "@/lib/admin-types";
+import { fromQuery, isUuid, orderBack, orderFrom } from "@/lib/admin-types";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -36,12 +37,19 @@ const waLink = (phone: string | null | undefined, msg: string) => {
   return d ? `https://wa.me/${d}?text=${encodeURIComponent(msg)}` : null;
 };
 
-export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminOrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  const from = orderFrom((await searchParams).from);
+  const back = orderBack(from);
   const { supabase } = await adminDb();
-  const [{ data: o }, { data: shop }] = await Promise.all([
-    supabase
+  const { data: o } = await supabase
       .from("orders")
       .select(
         `*,
@@ -52,9 +60,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
          order_status_events(id, status, note, created_at)`,
       )
       .eq("id", id)
-      .maybeSingle(),
-    supabase.from("shops").select("name, whatsapp_phone").eq("is_default", true).maybeSingle(),
-  ]);
+      .maybeSingle();
   if (!o) notFound();
 
   const items = o.order_items ?? [];
@@ -65,16 +71,6 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const open = isOpenStatus(o.status);
   const qty = (i: (typeof items)[number]) => formatQty(Number(i.quantity), i.unit_name ?? i.unit_label);
 
-  // Packing list for the shop: names and quantities only, never prices.
-  const packing = [
-    `Order #${o.order_number}`,
-    ...items.map((i) => `• ${i.product_name} — ${qty(i)}${i.amount_requested ? ` (Rs ${i.amount_requested} worth)` : ""}`),
-    o.customer_note ? `Note: ${o.customer_note}` : "",
-    `Area: ${o.delivery_area}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const shopWa = waLink(shop?.whatsapp_phone, packing);
   const custWa = waLink(o.delivery_phone, `Assalam o Alaikum ${o.delivery_name}, about your order #${o.order_number}: `);
   const events = [...(o.order_status_events ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const shopAlert = (o.order_notifications ?? []).find((n) => n.recipient === "shop");
@@ -83,10 +79,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="flex flex-col gap-4">
-      <AdminTitle title={`Order #${o.order_number}`} backHref="/admin/orders">
+      <AdminTitle title={`Order #${o.order_number}`} backHref={back.href} backLabel={back.label}>
         <StatusBadge status={o.status} />
         <PayBadge status={o.payment_status} />
-        <LinkButton href={`/admin/orders/${o.id}/edit`} variant="outline">
+        <LinkButton href={`/admin/orders/${o.id}/edit${fromQuery(from)}`} variant="outline">
           Edit order
         </LinkButton>
       </AdminTitle>
@@ -175,7 +171,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             {o.customer_note && (
               <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Note: {o.customer_note}</p>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-sm">
+              Pays by: <strong>{PAYMENT_LABEL[o.payment_method]}</strong>
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
               Placed {formatDate(o.created_at)} · {o.source}
             </p>
             {custWa && (
@@ -183,7 +182,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 href={custWa}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-flex h-10 items-center rounded-lg border-2 px-4 text-sm font-semibold"
+                className={btnCls("whatsapp", "mt-2")}
               >
                 WhatsApp customer
               </a>
@@ -192,7 +191,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
           <Card title="Status">
             <div className="flex flex-col gap-3">
-              {open && <OrderActionButtons id={o.id} number={o.order_number} />}
+              {open && (
+                <OrderActionButtons id={o.id} number={o.order_number} shopStatus={shopAlert?.status ?? null} />
+              )}
               <ActionForm action={setOrderStatus} submit="Save status">
                 <input type="hidden" name="order_id" value={o.id} />
                 <Select
@@ -211,50 +212,18 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Send to shop (WhatsApp)">
-          <pre className="mb-3 rounded-lg bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{packing}</pre>
-          <div className="flex flex-wrap gap-2">
-            <CopyButton text={packing} label="Copy list" />
-            {shopWa ? (
-              <a
-                href={shopWa}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
-              >
-                Open WhatsApp to {shop?.name ?? "shop"}
-              </a>
-            ) : (
-              <p className="text-sm text-muted-foreground">Add the shop WhatsApp number in Settings to open it directly.</p>
-            )}
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Prices are not included.</p>
-        </Card>
-
-        <Card title={`Payment · ${PAYMENT_LABEL[o.payment_method]}`}>
-          {proofs.length === 0 && o.payment_method !== "cod" && (
-            <p className="mb-3 text-sm text-muted-foreground">No payment proof sent yet.</p>
-          )}
-          <div className="mb-3 flex flex-col gap-3">
+      {proofs.length > 0 && (
+        <Card title={`Payment proof · ${PAYMENT_LABEL[o.payment_method]}`}>
+          <div className="flex flex-col gap-3">
             {proofs.map((p) => (
               <ProofReview key={p.id} proof={p} />
             ))}
           </div>
-          <ActionForm action={setPaymentStatus} submit="Update payment" inline>
-            <input type="hidden" name="order_id" value={o.id} />
-            <select name="payment_status" defaultValue={o.payment_status} className={inputCls + " w-auto"}>
-              <option value="unpaid">Unpaid</option>
-              <option value="pending_verification">Check payment</option>
-              <option value="paid">Paid</option>
-              <option value="refunded">Refunded</option>
-            </select>
-          </ActionForm>
           <p className="mt-2 text-xs text-muted-foreground">
-            Mark paid only after you see the money in your account. A screenshot alone is not proof.
+            Verify only after you see the money in your account. A screenshot alone is not proof.
           </p>
         </Card>
-      </div>
+      )}
 
       {(o.order_notifications ?? []).length > 0 && (
         <Card title="Automatic WhatsApp alerts">

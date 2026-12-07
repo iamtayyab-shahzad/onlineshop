@@ -3,7 +3,7 @@ import Link from "next/link";
 import { adminDb } from "@/lib/auth";
 import { isUuid } from "@/lib/admin-types";
 import { ActionForm } from "@/components/admin/action-form";
-import { AdminTitle, Empty, LinkButton, Table } from "@/components/admin/admin-ui";
+import { AdminTitle, Empty, LinkButton, Table, btnCls } from "@/components/admin/admin-ui";
 import { quickDeleteProduct, quickProductUpdate } from "@/app/admin/_actions/catalog";
 import { ListPosition } from "./list-position";
 
@@ -60,7 +60,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             </option>
           ))}
         </select>
-        <button className="h-10 rounded-lg border-2 px-4 text-sm font-semibold">Filter</button>
+        <button className={btnCls("outline")}>Filter</button>
       </form>
       {!products?.length ? (
         <Empty>No products yet.</Empty>
@@ -134,7 +134,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                     <Link
                       href={`/admin/products/${p.id}${suffix}`}
                       data-remember={p.id}
-                      className="inline-flex h-10 items-center rounded-lg border-2 px-4 text-sm font-semibold text-primary"
+                      className={btnCls("outline")}
                     >
                       Edit
                     </Link>

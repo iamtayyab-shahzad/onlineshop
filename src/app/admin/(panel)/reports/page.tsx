@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { adminDb } from "@/lib/auth";
-import { AdminTitle, Empty, Stat, Table, inputCls, pkDate } from "@/components/admin/admin-ui";
+import { AdminTitle, Empty, Stat, Table, inputCls, pkDate, btnCls } from "@/components/admin/admin-ui";
 import { formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Reports" };
@@ -35,7 +35,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           To
           <input type="date" name="to" defaultValue={to} className={inputCls} />
         </label>
-        <button className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Show</button>
+        <button className={btnCls()}>Show</button>
       </form>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Orders" value={sum.orders} />

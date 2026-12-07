@@ -28,3 +28,26 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 }
+
+/** Where an order page was opened from, so its Back button returns there (`?from=deliveries`). */
+const ORDER_BACK = {
+  orders: { href: "/admin/orders", label: "Back to orders" },
+  deliveries: { href: "/admin/deliveries", label: "Back to In progress" },
+  payments: { href: "/admin/payments", label: "Back to payments" },
+  voice: { href: "/admin/voice", label: "Back to voice & photo orders" },
+  dashboard: { href: "/admin/dashboard", label: "Back to dashboard" },
+} as const;
+export type OrderFrom = keyof typeof ORDER_BACK;
+
+export function orderFrom(v: unknown): OrderFrom {
+  return typeof v === "string" && Object.hasOwn(ORDER_BACK, v) ? (v as OrderFrom) : "orders";
+}
+
+export function orderBack(from: OrderFrom) {
+  return ORDER_BACK[from];
+}
+
+/** `?from=…` for links between the order pages (empty for the default, the orders list). */
+export function fromQuery(from: OrderFrom): string {
+  return from === "orders" ? "" : `?from=${from}`;
+}

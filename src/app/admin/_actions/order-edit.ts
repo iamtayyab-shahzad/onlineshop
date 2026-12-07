@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { notifyOrder } from "@/lib/order-notify";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/orders";
 import { adminDb } from "@/lib/auth";
-import { isUuid, type ActionState } from "@/lib/admin-types";
+import { fromQuery, isUuid, orderFrom, type ActionState } from "@/lib/admin-types";
 import { cleanSearch } from "@/lib/order-search";
 import { orderErrorMessage, parseEditorPayload, toRpcItems } from "@/lib/order-edit";
 
@@ -58,7 +58,7 @@ export async function createOrderFromVoice(_p: ActionState, fd: FormData): Promi
     after(() => notifyOrder(supabase, orderId, { recipients: ["admin"] }));
   }
   refresh();
-  redirect(`/admin/orders/${made.id}`);
+  redirect(`/admin/orders/${made.id}?from=voice`);
 }
 
 /** Saves the edited order: items, prices, quantities, discount and delivery fee. */
@@ -79,5 +79,6 @@ export async function updateOrder(_p: ActionState, fd: FormData): Promise<Action
   });
   if (error) return { error: orderErrorMessage(error.message) };
   refresh();
-  redirect(`/admin/orders/${id}`);
+  // Back on the order page, whose Back button still returns to the list you came from.
+  redirect(`/admin/orders/${id}${fromQuery(orderFrom(fd.get("from")))}`);
 }

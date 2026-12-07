@@ -1,26 +1,58 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OrderStatus, PaymentStatus } from "@/lib/orders";
 
 /** Small building blocks shared by the admin pages (desktop + phone friendly). */
 
+/** Shared look for every admin button and button-like link. */
+export type BtnVariant = "primary" | "outline" | "danger" | "success" | "warn" | "whatsapp";
+const BTN_TONE: Record<BtnVariant, string> = {
+  primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+  outline: "border-2 border-border bg-background text-foreground hover:border-primary/60 hover:bg-secondary",
+  danger: "border-2 border-destructive/60 bg-background text-destructive hover:bg-destructive/10",
+  success: "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700",
+  warn: "border-2 border-amber-500 bg-amber-50 text-amber-900 hover:bg-amber-100",
+  whatsapp: "bg-[#25D366] text-white shadow-sm hover:bg-[#1ebe5a]",
+};
+export function btnCls(variant: BtnVariant = "primary", className?: string) {
+  return cn(
+    "inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-[colors,transform] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0",
+    BTN_TONE[variant],
+    className,
+  );
+}
+
+/** Round "Back" pill, the same style as the shop's back button. */
+export function BackButton({ href, label = "Back" }: { href: string; label?: string }) {
+  return (
+    <Link
+      href={href}
+      className="mb-2 inline-flex h-10 w-fit items-center gap-2 rounded-full border bg-card py-1 pr-4 pl-1 text-sm font-semibold shadow-sm transition-colors hover:border-primary/50 active:scale-[0.98] active:bg-secondary"
+    >
+      <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <ChevronLeft className="size-5" aria-hidden />
+      </span>
+      {label}
+    </Link>
+  );
+}
+
 export function AdminTitle({
   title,
   backHref,
+  backLabel,
   children,
 }: {
   title: string;
   backHref?: string;
+  backLabel?: string;
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        {backHref && (
-          <Link href={backHref} className="text-sm font-medium text-primary">
-            ← Back
-          </Link>
-        )}
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col">
+        {backHref && <BackButton href={backHref} label={backLabel} />}
         <h1 className="text-2xl font-bold">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
@@ -74,16 +106,10 @@ export function LinkButton({
 }: {
   href: string;
   children: React.ReactNode;
-  variant?: "primary" | "outline";
+  variant?: BtnVariant;
 }) {
   return (
-    <Link
-      href={href}
-      className={cn(
-        "inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold",
-        variant === "primary" ? "bg-primary text-primary-foreground" : "border-2 bg-background",
-      )}
-    >
+    <Link href={href} className={btnCls(variant)}>
       {children}
     </Link>
   );

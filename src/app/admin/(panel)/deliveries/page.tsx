@@ -18,10 +18,12 @@ export default async function InProgressPage() {
     .select(
       `id, order_number, created_at, delivery_name, delivery_phone, delivery_address, delivery_area, delivery_landmark, delivery_lat, delivery_lng,
        total, discount, payment_method, payment_status,
-       order_items(id, product_name, quantity, unit_label, unit_name)`,
+       order_items(id, product_name, quantity, unit_label, unit_name),
+       order_notifications(recipient, status)`,
     )
     .in("status", [...OPEN_STATUSES])
-    .order("created_at");
+    // Newest order on top.
+    .order("created_at", { ascending: false });
 
   if (!data?.length) {
     return (
@@ -41,14 +43,14 @@ export default async function InProgressPage() {
         </p>
         <p className="text-2xl font-bold tabular-nums">{formatPrice(amount)}</p>
         <p className="text-xs text-muted-foreground">
-          When you complete or cancel an order, its amount is taken off this total.
+          Newest orders are on top. When you complete or cancel an order, its amount is taken off this total.
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         {data.map((o) => (
           <Card key={o.id}>
             <div className="flex items-start justify-between gap-2">
-              <Link href={`/admin/orders/${o.id}`} className="text-lg font-bold text-primary">
+              <Link href={`/admin/orders/${o.id}?from=deliveries`} className="text-lg font-bold text-primary">
                 #{o.order_number}
               </Link>
               <div className="text-right">
@@ -80,14 +82,13 @@ export default async function InProgressPage() {
               ))}
               {(o.order_items ?? []).length > 6 && <li>and {(o.order_items ?? []).length - 6} more…</li>}
             </ul>
-            <div className="mt-3 flex flex-wrap items-start gap-2">
-              <OrderActionButtons id={o.id} number={o.order_number} />
-              <Link
-                href={`/admin/orders/${o.id}/edit`}
-                className="inline-flex h-10 items-center rounded-lg border-2 px-4 text-sm font-semibold"
-              >
-                Edit
-              </Link>
+            <div className="mt-3 border-t pt-3">
+              <OrderActionButtons
+                id={o.id}
+                number={o.order_number}
+                editHref={`/admin/orders/${o.id}/edit?from=deliveries`}
+                shopStatus={(o.order_notifications ?? []).find((n) => n.recipient === "shop")?.status ?? null}
+              />
             </div>
           </Card>
         ))}

@@ -3,7 +3,7 @@ import { MapLink } from "@/components/map-link";
 import Link from "next/link";
 import { adminDb } from "@/lib/auth";
 import { ActionForm } from "@/components/admin/action-form";
-import { AdminTitle, Card, Empty, inputCls } from "@/components/admin/admin-ui";
+import { AdminTitle, Card, Empty, inputCls, btnCls } from "@/components/admin/admin-ui";
 import { updateVoiceOrder } from "@/app/admin/_actions/orders";
 import { resendVoiceAlert } from "@/app/admin/_actions/notifications";
 import { formatDate } from "@/lib/orders";
@@ -100,7 +100,7 @@ export default async function VoicePage({ searchParams }: { searchParams: Promis
             {v.status === "new" && !v.orders && (
               <Link
                 href={`/admin/voice/${v.id}/order`}
-                className="mb-3 inline-flex h-11 items-center rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground"
+                className={btnCls("primary", "mb-3")}
               >
                 Create order
               </Link>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { orderSuggestions, type OrderSuggestion } from "@/app/admin/_actions/orders";
-import { ADMIN_STATUS_LABEL } from "@/components/admin/admin-ui";
+import { ADMIN_STATUS_LABEL, btnCls } from "@/components/admin/admin-ui";
 import { formatPrice } from "@/lib/format";
 import { formatDate } from "@/lib/orders";
 
@@ -126,11 +126,11 @@ export function OrderSearch({
           To date <span className="font-normal text-muted-foreground">(optional)</span>
           <input name="to" type="date" defaultValue={to} className="h-10 rounded-lg border-2 px-2 text-base" />
         </label>
-        <button className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Search</button>
+        <button className={btnCls()}>Search</button>
         {(q || from || to) && (
           <Link
             href={status !== "all" ? `/admin/orders?status=${status}` : "/admin/orders"}
-            className="inline-flex h-10 items-center rounded-lg border-2 px-4 text-sm font-semibold"
+            className={btnCls("outline")}
           >
             Clear
           </Link>

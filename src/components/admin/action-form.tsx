@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/utils";
+import { btnCls, type BtnVariant } from "@/components/admin/admin-ui";
 import type { ActionState } from "@/lib/admin-types";
 
 /**
@@ -15,14 +16,16 @@ export function ActionForm({
   submit,
   confirm: confirmText,
   danger,
+  variant,
   className,
   inline,
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   children?: React.ReactNode;
-  submit: string;
+  submit: React.ReactNode;
   confirm?: string;
   danger?: boolean;
+  variant?: BtnVariant;
   className?: string;
   inline?: boolean;
 }) {
@@ -36,7 +39,7 @@ export function ActionForm({
       className={cn(inline ? "inline-flex flex-wrap items-center gap-2" : "flex flex-col gap-3", className)}
     >
       {children}
-      <Submit danger={danger}>{submit}</Submit>
+      <Submit variant={variant ?? (danger ? "danger" : "primary")}>{submit}</Submit>
       {state?.error && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {state.error}
@@ -51,17 +54,10 @@ export function ActionForm({
   );
 }
 
-function Submit({ children, danger }: { children: React.ReactNode; danger?: boolean }) {
+function Submit({ children, variant }: { children: React.ReactNode; variant: BtnVariant }) {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={cn(
-        "inline-flex h-10 w-fit items-center justify-center rounded-lg px-4 text-sm font-semibold disabled:opacity-60",
-        danger ? "border-2 border-destructive text-destructive" : "bg-primary text-primary-foreground",
-      )}
-    >
+    <button type="submit" disabled={pending} className={btnCls(variant)}>
       {pending ? "Please wait…" : children}
     </button>
   );
@@ -82,7 +78,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         }
         setTimeout(() => (btn.textContent = label), 2000);
       }}
-      className="inline-flex h-10 items-center rounded-lg border-2 px-4 text-sm font-semibold"
+      className={btnCls("outline")}
     >
       {label}
     </button>

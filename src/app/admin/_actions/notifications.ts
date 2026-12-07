@@ -68,6 +68,21 @@ export async function confirmOrderToShop(_p: ActionState, fd: FormData): Promise
   return { error: `Message to the shop ${word(out.shop)}. See the reason below, then try again.` };
 }
 
+/** "Send order to shop" from the In progress list: sends the shop's WhatsApp now (again, if it was sent before). */
+export async function sendOrderToShop(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase } = await adminDb();
+  const orderId = fd.get("order_id");
+  if (!isUuid(orderId)) return { error: "Invalid request." };
+  const { data: order } = await supabase.from("orders").select("status").eq("id", orderId).maybeSingle();
+  if (!order) return { error: "Order not found." };
+  if (order.status === "cancelled") return { error: "This order is cancelled." };
+  const out = await notifyOrder(supabase, orderId, { force: true, recipients: ["shop"] });
+  refresh();
+  if (out.shop === "sent") return { ok: "Sent to the shop on WhatsApp ✓" };
+  if (out.shop === "skipped") return { ok: "Already being sent to the shop." };
+  return { error: `Message to the shop ${word(out.shop)}. Open the order to see why.` };
+}
+
 /** Sends one voice order’s WhatsApp alert again (admin only). */
 export async function resendVoiceAlert(_p: ActionState, fd: FormData): Promise<ActionState> {
   const { supabase } = await adminDb();

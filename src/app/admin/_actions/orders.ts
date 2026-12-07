@@ -24,6 +24,30 @@ export async function setOrderStatus(_p: ActionState, fd: FormData): Promise<Act
   return { ok: "Status updated." };
 }
 
+/**
+ * "Complete" (delivered and paid) or "Delivered, not paid" in one tap.
+ * Complete marks the payment as paid; "not paid" keeps it unpaid so it shows in Payments → Not paid yet.
+ */
+export async function deliverOrder(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase } = await adminDb();
+  const id = fd.get("order_id");
+  const paid = fd.get("paid") === "1";
+  if (!isUuid(id)) return { error: "Invalid request." };
+  const { error } = await supabase.rpc("admin_set_order_status", {
+    p_order_id: id,
+    p_status: "delivered",
+    p_note: paid ? "Delivered and paid" : "Delivered, not paid yet",
+  });
+  if (error) return { error: "Could not complete the order. Please try again." };
+  const { error: payErr } = await supabase
+    .from("orders")
+    .update({ payment_status: paid ? "paid" : "unpaid" })
+    .eq("id", id);
+  refresh();
+  if (payErr) return { error: "Marked delivered, but the payment could not be saved. Set it in Payments." };
+  return { ok: paid ? "Completed and paid." : "Delivered. Waiting for payment." };
+}
+
 export type OrderSuggestion = {
   id: string;
   order_number: number;

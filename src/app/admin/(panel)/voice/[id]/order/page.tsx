@@ -7,6 +7,7 @@ import { AdminTitle, Card } from "@/components/admin/admin-ui";
 import { createOrderFromVoice } from "@/app/admin/_actions/order-edit";
 import { OrderEditor } from "../../../orders/order-editor";
 import { isUuid } from "@/lib/admin-types";
+import { loadPickerCatalog } from "@/lib/admin-catalog";
 import { formatDate } from "@/lib/orders";
 import { orderFilePaths, VoiceOrderMedia } from "../../voice-media";
 
@@ -16,7 +17,7 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const { supabase } = await adminDb();
-  const [{ data: v }, { data: settings }] = await Promise.all([
+  const [{ data: v }, { data: settings }, catalog] = await Promise.all([
     supabase
       .from("voice_orders")
       .select(
@@ -25,6 +26,7 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
       .eq("id", id)
       .maybeSingle(),
     supabase.from("store_settings").select("delivery_fee").eq("id", true).maybeSingle(),
+    loadPickerCatalog(supabase),
   ]);
   if (!v) notFound();
 
@@ -37,7 +39,7 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
   const phone = a?.phone ?? v.profiles?.phone;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex max-w-4xl flex-col gap-4">
       <AdminTitle title={v.audio_path ? "Create order from voice message" : "Create order from photos"} backHref="/admin/voice" />
       <Card>
         <p className="font-semibold">
@@ -81,7 +83,7 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
         <Card>
           <p className="text-sm">
             An order was already made from this message:{" "}
-            <Link href={`/admin/orders/${v.orders.id}`} className="font-semibold text-primary">
+            <Link href={`/admin/orders/${v.orders.id}?from=voice`} className="font-semibold text-primary">
               order #{v.orders.order_number}
             </Link>
           </p>
@@ -96,6 +98,7 @@ export default async function VoiceToOrderPage({ params }: { params: Promise<{ i
             action={createOrderFromVoice}
             hidden={{ voice_id: v.id }}
             submit="Create order"
+            catalog={catalog}
             initialItems={[]}
             initialDiscount={0}
             initialFee={Number(settings?.delivery_fee ?? 0)}

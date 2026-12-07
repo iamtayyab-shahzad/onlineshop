@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminDb } from "@/lib/auth";
-import { AdminTitle, Empty, Table } from "@/components/admin/admin-ui";
+import { AdminTitle, Empty, Table, btnCls } from "@/components/admin/admin-ui";
 import { formatDate } from "@/lib/orders";
 import { isPhoneVerified } from "@/lib/auth";
 import { CustomerAccess } from "./customer-access";
@@ -30,7 +30,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           placeholder="Name or phone"
           className="h-10 w-full max-w-xs rounded-lg border-2 px-3"
         />
-        <button className="h-10 rounded-lg border-2 px-4 text-sm font-semibold">Search</button>
+        <button className={btnCls("outline")}>Search</button>
       </form>
       {!data?.length ? (
         <Empty>No customers found.</Empty>
